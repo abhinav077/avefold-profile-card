@@ -15,7 +15,15 @@ A responsive personal profile card for Abhinav Sirohi, built for the AveFold sof
 1. **Live GitHub panel.** Public repos, stars, a year of contributions as a heatmap (private contributions included when the profile shows them), longest streak, main languages, the tools I work with, and the four most recently pushed repos. Data comes live from the GitHub API and a public contributions endpoint, and is cached for 30 minutes to stay within GitHub's limit of 60 requests an hour. If the contributions endpoint is down, the heatmap falls back to 90 days of public events. There are clear states for loading, being offline, hitting the rate limit (with the reset time) and a failed refresh (saved data stays on screen).
 2. **Share kit.** A QR code to open the page on a phone, copy link, copy email, and a vCard download that adds the contact to a phone or address book. Phones also get the system share sheet.
 3. **Projects side.** The card flips to show two projects, pairrun and Sentra, with key numbers and links.
-4. **Small interactions.** A scratch-to-reveal contact card (with a Reveal button for keyboard users), a card that tilts toward the mouse, buttons that lean toward the cursor, repo names that decode on hover, a heatmap that fills in as it scrolls into view, a circular reveal when switching theme, and a live clock in India time. All motion turns off when the OS asks for reduced motion.
+4. **Small interactions.**
+   - Moving over the photo leaves an ink blot that inverts the colours beneath it and changes shape as it moves.
+   - Stats roll into place like an odometer; the heatmap swells into a wave around the cursor and fills in as it scrolls into view.
+   - The bio comes into focus word by word, then a marker sweeps under its key phrases.
+   - Social icons grow like a dock, tool chips drift toward the cursor, card buttons flip their letters on hover, and buttons lean toward the cursor.
+   - Recently updated repos rise into place one after another, and their names decode on hover.
+   - A scratch-to-reveal contact card (with a Reveal button for keyboard users), a gentle card tilt, a circular reveal when switching theme, and a live clock in India time.
+
+   Hover effects only run with a mouse, and all motion turns off when the OS asks for reduced motion.
 
 ## How to open it
 
@@ -39,7 +47,7 @@ js/theme.js          Toggle, saved choice, follows OS changes
 js/github.js         Fetching, caching, error states, rendering
 js/github-data.js    Pure functions: contribution calendar, streaks, languages, summary
 js/scratch.js        Scratch-to-reveal contact card
-js/effects.js        Magnetic buttons, text decode, scroll reveals
+js/effects.js        Hover and scroll effects: ink, odometer, wave, dock, letter flip
 js/tilt.js           Card tilt and tile spotlight
 js/clock.js          Local time in the header
 js/share.js          Share dialog, QR code, clipboard, native share
@@ -57,7 +65,7 @@ tests/e2e/           Playwright tests
 npm install
 npx playwright install chromium
 npm run test:unit   # 17 unit tests
-npm test            # 53 Playwright tests x 2 viewports (desktop, Pixel 7)
+npm test            # 59 Playwright tests x 2 viewports (desktop, Pixel 7)
 ```
 
 The GitHub API and contributions endpoint are mocked in tests, so they run offline and can force the rate-limit, offline and server-error states. GitHub Actions runs both suites on every push.

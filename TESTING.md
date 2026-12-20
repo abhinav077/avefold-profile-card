@@ -61,3 +61,15 @@ The page was redesigned: a black dark theme, new type, a contribution heatmap, a
 | 8 | One-off languages (a single HTML or Kotlin repo) showed up like main skills. | Only languages in at least a tenth of repos are shown; frameworks GitHub can't detect are listed in the Stack strip. |
 | 9 | "Followers" and "On GitHub since" were weak numbers, and the year was wider than the others, so the row looked uneven. | Replaced them with contributions in the last year and longest streak, with labels kept to one line. |
 
+## Round 5: interaction details
+
+Each effect was checked in headless Chromium, captured mid-animation and while hovering, in both themes and on an iPhone 13 viewport, then covered by tests (59 Playwright tests on two viewports, 17 unit tests).
+
+| # | Problem found | Fix |
+|---|---------------|-----|
+| 1 | The odometer's comma was real text, so the number read as "1,063," to tests and screen readers. | The comma is drawn by CSS; the real number sits in a visually hidden span and the rolling digits are hidden from assistive tech. |
+| 2 | The heatmap tooltip was cut off by the tile's edge on the newest days. | The tooltip sits on the page itself, kept inside the window, and flips below the cell near the top. |
+| 3 | The card tilted too far (7°) and felt loose. | Limited it to 3°. |
+| 4 | Splitting button labels into letters for the flip could have changed what screen readers announce. | The letters are `aria-hidden`; a hidden copy of the label keeps the button names "Share card" and "See projects". A test checks this. |
+| 5 | The tool strip stopped when hovered. | It keeps moving; the item under the cursor turns to ink instead. |
+
