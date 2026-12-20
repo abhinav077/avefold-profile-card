@@ -1817,3 +1817,8 @@ button {
   transition: none;
   animation: none;
 }
+
+/* Heatmap wave: scale/translate are separate from the fill-in transform, without its delay. */
+.hm-grid .hm-cell {
+  transition: opacity 0.5s var(--ease) var(--d, 0ms), transform 0.5s var(--ease) var(--d, 0ms), scale 0.22s var(--ease), translate 0.22s var(--ease);
+}

@@ -131,3 +131,57 @@ export function odometer(node, finalText) {
   });
   observer.observe(node);
 }
+
+// ---------------------------------------------------------------------------
+// Heatmap wave: squares near the cursor swell and lift, falling off with distance.
+export function attachWave(grid, radius = 74) {
+  let cells = [];
+  let active = new Set();
+  let frame = 0;
+  const measure = () => {
+    cells = [...grid.querySelectorAll(".hm-cell[data-date]")].map((cell) => {
+      const b = cell.getBoundingClientRect();
+      return { cell, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    });
+  };
+  const clear = () => {
+    cancelAnimationFrame(frame);
+    active.forEach((cell) => {
+      cell.style.scale = "";
+      cell.style.translate = "";
+    });
+    active = new Set();
+  };
+  grid.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse" && !reduceMotion.matches) measure();
+  });
+  grid.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || reduceMotion.matches || !cells.length) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const next = new Set();
+      for (const { cell, x, y } of cells) {
+        const d = Math.hypot(x - event.clientX, y - event.clientY);
+        if (d >= radius) continue;
+        const f = Math.pow(1 - d / radius, 1.6);
+        cell.style.scale = (1 + 0.7 * f).toFixed(3);
+        cell.style.translate = `0 ${(-3 * f).toFixed(2)}px`;
+        next.add(cell);
+      }
+      active.forEach((cell) => {
+        if (!next.has(cell)) {
+          cell.style.scale = "";
+          cell.style.translate = "";
+        }
+      });
+      active = next;
+    });
+  });
+  grid.addEventListener("pointerleave", () => {
+    clear();
+    cells = [];
+  });
+  // Cell positions change when the heatmap scrolls sideways or the page scrolls.
+  grid.closest(".hm-scroll")?.addEventListener("scroll", measure, { passive: true });
+  window.addEventListener("scroll", () => cells.length && measure(), { passive: true });
+}

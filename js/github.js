@@ -1,5 +1,5 @@
 import { summarize, timeAgo, calendarHighlights, mainLanguages, FALLBACK_DAYS } from "./github-data.js";
-import { revealOnScroll, odometer } from "./effects.js";
+import { revealOnScroll, odometer, attachWave } from "./effects.js";
 import { profile } from "./profile.js";
 
 const API = "https://api.github.com";
@@ -215,6 +215,7 @@ function renderHeatmap(data) {
     );
   });
   grid.classList.add("is-waiting");
+  attachWave(grid);
 
   // Month labels above the first week of each month. A label needs 3 weeks of room,
   // so a partial month at either edge gets no label instead of overlapping the next one.
