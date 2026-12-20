@@ -1102,6 +1102,11 @@ button {
     padding-left: 0;
     border-left: 0;
   }
+
+  /* Two narrow columns: let a long label wrap rather than cut it off. */
+  .stat dt {
+    white-space: normal;
+  }
 }
 
 .stat dt {
@@ -1133,8 +1138,6 @@ button {
 
 .stat dt {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Contribution heatmap */
