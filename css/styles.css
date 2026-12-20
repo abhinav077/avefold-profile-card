@@ -520,6 +520,23 @@ button {
   padding: 26px 24px 16px;
 }
 
+/* backface-visibility alone isn't enough: Safari's view-transition snapshot (used by the
+   theme switch) flattens 3D and paints the turned-away face mirrored on top. So the face
+   that is turned away is also hidden outright, once the flip has finished turning it. */
+.face {
+  transition: visibility 0s linear 0.8s;
+}
+
+.card[data-side="front"] .face-back,
+.card[data-side="back"] .face-front {
+  visibility: hidden;
+}
+
+.card[data-side="front"] .face-front,
+.card[data-side="back"] .face-back {
+  transition-delay: 0s;
+}
+
 /* Light that follows the cursor across the card. */
 .card-glare {
   position: absolute;
