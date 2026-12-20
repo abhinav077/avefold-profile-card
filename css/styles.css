@@ -295,6 +295,20 @@ button {
 }
 
 /* Circular reveal when the theme changes (View Transitions API). */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Colour fade used for theme changes on phones and in Safari (see js/theme.js). */
+.theme-fading,
+.theme-fading *,
+.theme-fading *::before,
+.theme-fading *::after {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease, stroke 0.4s ease, box-shadow 0.4s ease, outline-color 0.4s ease !important;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
