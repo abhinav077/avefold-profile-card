@@ -61,3 +61,44 @@ test.describe("light/dark mode", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 });
+
+test.describe("theme switch animation", () => {
+  test("the turned-away side of the card is fully hidden, so snapshots can't show it mirrored", async ({ page, github }) => {
+    await page.goto("/");
+    await expect(page.locator("#cardBack")).toHaveCSS("visibility", "hidden");
+    await page.locator(".face-front [data-flip]").click();
+    await expect(page.locator("#cardBack")).toHaveCSS("visibility", "visible");
+    await expect(page.locator("#cardFront")).toHaveCSS("visibility", "hidden");
+  });
+
+  test("phones and Safari fade the colours instead of snapshotting the page", async ({ page, github, isMobile, browserName }) => {
+    test.skip(!isMobile && browserName !== "webkit", "desktop Chromium and Firefox use the circle reveal");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    await page.evaluate(() => {
+      (window as any).__vt = 0;
+      const start = (document as any).startViewTransition?.bind(document);
+      if (start) (document as any).startViewTransition = (cb: () => void) => ((window as any).__vt++, start(cb));
+    });
+    const before = await page.evaluate(() => document.documentElement.dataset.theme);
+    await page.locator("#themeToggle").click();
+    await expect(page.locator("html")).toHaveClass(/theme-fading/);
+    await expect(page.locator("html")).not.toHaveClass(/theme-fading/);
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before);
+    expect(await page.evaluate(() => (window as any).__vt)).toBe(0);
+  });
+
+  test("desktop Chromium reveals the new theme with a view transition", async ({ page, github, isMobile, browserName }) => {
+    test.skip(isMobile || browserName !== "chromium", "circle reveal is for desktop Chromium");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    await page.evaluate(() => {
+      (window as any).__vt = 0;
+      const start = (document as any).startViewTransition.bind(document);
+      (document as any).startViewTransition = (cb: () => void) => ((window as any).__vt++, start(cb));
+    });
+    await page.locator("#themeToggle").click();
+    expect(await page.evaluate(() => (window as any).__vt)).toBe(1);
+    await expect(page.locator("html")).not.toHaveClass(/theme-switching/);
+  });
+});

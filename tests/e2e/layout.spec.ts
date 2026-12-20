@@ -38,7 +38,8 @@ test.describe("content and layout", () => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/");
     const heights = await page.locator(".card .button, .topbar .button").evaluateAll((els) =>
-      els.map((el) => el.getBoundingClientRect().height),
+      // Layout height, so an entrance animation's scale doesn't count.
+      els.map((el) => (el as HTMLElement).offsetHeight),
     );
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
   });
@@ -59,5 +60,18 @@ test.describe("content and layout", () => {
     await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#main$/);
+  });
+});
+
+test.describe("scroll reveals", () => {
+  test("tiles skipped by a fast jump are still revealed", async ({ page, github }) => {
+    await page.setViewportSize({ width: 844, height: 340 }); // a phone on its side: short screen
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    await expect(page.locator("#ghBody .tile").first()).toBeAttached();
+    // One jump to the very bottom, like a fling or a scroll-to-end: the tiles never touch the screen.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator("#ghBody .tile:not(.is-in)")).toHaveCount(0);
+    await expect(page.locator("#ghBody .tile-heatmap .hm-grid")).not.toHaveClass(/is-waiting/);
   });
 });
