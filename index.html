@@ -30,6 +30,10 @@
   <header class="topbar">
     <span class="monogram" aria-hidden="true">AS</span>
     <div class="topbar-actions">
+      <button class="button button-quiet" type="button" data-open-share aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        Share
+      </button>
       <button class="button button-quiet theme-toggle" id="themeToggle" type="button" aria-pressed="false">
         <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.2 4.2l1.8 1.8M18 18l1.8 1.8M1.5 12H4M20 12h2.5M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
@@ -78,6 +82,9 @@
             <li><a href="mailto:abhinavsirohi077@gmail.com">Email</a></li>
           </ul>
 
+          <div class="card-actions">
+            <button class="button button-primary" type="button" data-open-share aria-haspopup="dialog">Share card</button>
+          </div>
         </article>
 
       </div>
@@ -115,5 +122,34 @@
     <p>GitHub data loads live from the public GitHub API.</p>
   </footer>
 
+  <!-- Share kit -->
+  <dialog class="share" id="shareDialog" aria-labelledby="shareTitle">
+    <div class="share-head">
+      <h2 id="shareTitle">Share this card</h2>
+      <button class="icon-button" type="button" data-close-share aria-label="Close">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <figure class="qr">
+      <div class="qr-code" id="qrCode"></div>
+      <figcaption>Scan with a phone camera to open this page.</figcaption>
+    </figure>
+
+    <label class="field-label" for="shareUrl">Page link</label>
+    <div class="copy-row">
+      <input class="field" id="shareUrl" type="text" readonly>
+      <button class="button button-primary" type="button" id="copyLink">Copy link</button>
+    </div>
+
+    <div class="share-actions">
+      <button class="button" type="button" id="saveContact">Save contact</button>
+      <button class="button" type="button" id="copyEmail">Copy email</button>
+      <button class="button" type="button" id="nativeShare" hidden>More options</button>
+    </div>
+    <p class="share-hint">Save contact downloads a vCard you can add to your phone or address book.</p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
