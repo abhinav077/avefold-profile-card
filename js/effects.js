@@ -185,3 +185,88 @@ export function attachWave(grid, radius = 74) {
   grid.closest(".hm-scroll")?.addEventListener("scroll", measure, { passive: true });
   window.addEventListener("scroll", () => cells.length && measure(), { passive: true });
 }
+
+// ---------------------------------------------------------------------------
+// Ink on the photo: a soft, shapeless blot follows the cursor and inverts the colours
+// beneath it. Circles along the cursor's trail are merged by an SVG "goo" filter, so
+// the edge keeps changing shape as it moves, then shrinks away.
+function ensureGooFilter() {
+  if (document.getElementById("ink-goo")) return;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("width", "0");
+  svg.setAttribute("height", "0");
+  svg.style.position = "absolute";
+  svg.innerHTML =
+    '<filter id="ink-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="9"/>' +
+    '<feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"/></filter>';
+  document.body.append(svg);
+}
+
+export function initInkPhoto() {
+  const photo = document.querySelector(".photo");
+  const img = photo?.querySelector(".avatar");
+  if (!photo || !img) return;
+  ensureGooFilter();
+  const canvas = document.createElement("canvas");
+  canvas.className = "photo-ink";
+  canvas.setAttribute("aria-hidden", "true");
+  img.after(canvas);
+  const ctx = canvas.getContext("2d");
+  const LIFE = 900; // ms a blot takes to dry up
+  let points = [];
+  let frame = 0;
+  let size = { w: 0, h: 0 };
+
+  const resize = () => {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const box = photo.getBoundingClientRect();
+    size = { w: photo.offsetWidth, h: photo.offsetHeight };
+    canvas.width = Math.round(size.w * ratio);
+    canvas.height = Math.round(size.h * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return box;
+  };
+  new ResizeObserver(resize).observe(photo);
+
+  const draw = (now) => {
+    points = points.filter((p) => now - p.t < LIFE);
+    ctx.clearRect(0, 0, size.w, size.h);
+    ctx.fillStyle = "#fff";
+    const base = size.w * 0.12;
+    points.forEach((p, i) => {
+      const life = 1 - (now - p.t) / LIFE;
+      // A slow wobble per point keeps the outline from ever looking like a circle.
+      const wobble = 0.8 + 0.2 * Math.sin(now / 140 + p.seed) + 0.12 * Math.sin(now / 67 + i);
+      const r = base * Math.pow(life, 0.7) * wobble * p.size;
+      if (r <= 0.5) return;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    frame = points.length ? requestAnimationFrame(draw) : 0;
+  };
+
+  let last = null;
+  photo.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || reduceMotion.matches) return;
+    const box = photo.getBoundingClientRect();
+    // Map from the (slightly tilted) on-screen box back to the photo's own pixels.
+    const x = ((event.clientX - box.left) / box.width) * size.w;
+    const y = ((event.clientY - box.top) / box.height) * size.h;
+    const now = performance.now();
+    // Fill gaps when the mouse moves fast, so the trail stays one continuous blot.
+    const steps = last ? Math.min(12, Math.ceil(Math.hypot(x - last.x, y - last.y) / 10)) : 1;
+    for (let s = 1; s <= steps; s++) {
+      const px = last ? last.x + ((x - last.x) * s) / steps : x;
+      const py = last ? last.y + ((y - last.y) * s) / steps : y;
+      points.push({ x: px, y: py, t: now, seed: Math.random() * 6.28, size: 0.75 + Math.random() * 0.5 });
+    }
+    if (points.length > 160) points = points.slice(-160);
+    last = { x, y };
+    if (!frame) frame = requestAnimationFrame(draw);
+  });
+  photo.addEventListener("pointerleave", () => {
+    last = null;
+  });
+}

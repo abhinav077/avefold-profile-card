@@ -1822,3 +1822,22 @@ button {
 .hm-grid .hm-cell {
   transition: opacity 0.5s var(--ease) var(--d, 0ms), transform 0.5s var(--ease) var(--d, 0ms), scale 0.22s var(--ease), translate 0.22s var(--ease);
 }
+
+/* Ink blot over the photo: white shapes, blended as "difference", invert the photo. */
+.photo {
+  isolation: isolate;
+}
+
+.photo-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  filter: url(#ink-goo);
+}
+
+.photo-caption {
+  z-index: 1;
+}

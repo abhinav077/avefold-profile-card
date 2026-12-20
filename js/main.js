@@ -4,7 +4,7 @@ import { initTilt, initSpotlight } from "./tilt.js";
 import { initFlip } from "./flip.js";
 import { initShare } from "./share.js";
 import { initScratch } from "./scratch.js";
-import { initMagnetic, initScramble } from "./effects.js";
+import { initMagnetic, initScramble, initInkPhoto } from "./effects.js";
 import { initGitHub } from "./github.js";
 
 initTheme();
@@ -15,5 +15,6 @@ initFlip();
 initShare();
 initScratch();
 initMagnetic();
+initInkPhoto();
 initScramble();
 initGitHub();
