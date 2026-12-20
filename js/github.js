@@ -1,5 +1,5 @@
 import { summarize, timeAgo, calendarHighlights, mainLanguages, FALLBACK_DAYS } from "./github-data.js";
-import { revealOnScroll } from "./effects.js";
+import { revealOnScroll, odometer } from "./effects.js";
 import { profile } from "./profile.js";
 
 const API = "https://api.github.com";
@@ -160,27 +160,7 @@ const STACK = [
 
 // Counts a number up from zero once it scrolls into view.
 function countUp(node, target, suffix = "") {
-  const finalText = numberFormat.format(target) + suffix;
-  if (reduceMotion.matches || !("IntersectionObserver" in window) || target === 0) {
-    node.textContent = finalText;
-    return;
-  }
-  node.textContent = "0";
-  const observer = new IntersectionObserver((entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    observer.disconnect();
-    const duration = 1400;
-    const start = performance.now();
-    const step = (time) => {
-      const t = Math.min(1, (time - start) / duration);
-      const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t); // ease-out expo
-      node.textContent = numberFormat.format(Math.round(target * eased));
-      if (t < 1) requestAnimationFrame(step);
-      else node.textContent = finalText;
-    };
-    requestAnimationFrame(step);
-  });
-  observer.observe(node);
+  odometer(node, numberFormat.format(target) + suffix);
 }
 
 function renderStats(data) {

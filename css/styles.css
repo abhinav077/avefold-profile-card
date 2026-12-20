@@ -1769,3 +1769,51 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   Interaction details (see js/effects.js)
+   ========================================================= */
+
+/* Odometer digits */
+.odo {
+  display: inline-flex;
+  overflow: hidden;
+  height: 1em;
+  line-height: 1;
+}
+
+.odo-col {
+  display: block;
+  height: 1em;
+  overflow: hidden;
+}
+
+.odo-sep::before {
+  content: attr(data-char);
+}
+
+.odo-col::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  display: block;
+  white-space: pre;
+  text-align: center;
+  transform: translateY(calc(var(--n, 0) * -1em));
+  transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1), filter 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--k, 0) * 90ms);
+  filter: blur(0);
+  animation: odo-blur 1.2s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k, 0) * 90ms) both paused;
+}
+
+.odo-col[style*="--n"]::before {
+  animation-play-state: running;
+}
+
+@keyframes odo-blur {
+  0%, 100% { filter: blur(0); }
+  25% { filter: blur(2.5px); }
+}
+
+.odo.is-still .odo-col::before {
+  transition: none;
+  animation: none;
+}

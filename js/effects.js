@@ -86,3 +86,48 @@ export function revealOnScroll(nodes) {
   );
   nodes.forEach((n) => observer.observe(n));
 }
+
+// ---------------------------------------------------------------------------
+// Odometer: each digit is a strip of 0-9 (twice) that rolls up to its value.
+// The real number sits in a visually hidden span, so screen readers and copy/paste
+// get "1,063", never the rolling strips.
+export function odometer(node, finalText) {
+  const reduce = reduceMotion.matches || !("IntersectionObserver" in window);
+  const reel = document.createElement("span");
+  reel.className = "odo";
+  reel.setAttribute("aria-hidden", "true");
+  const columns = [];
+  [...finalText].forEach((char, i) => {
+    if (/\d/.test(char)) {
+      const col = document.createElement("span");
+      col.className = "odo-col";
+      col.style.setProperty("--k", String(i));
+      col.dataset.digit = char;
+      reel.append(col);
+      columns.push(col);
+    } else {
+      const sep = document.createElement("span");
+      sep.className = "odo-sep";
+      sep.dataset.char = char; // drawn by CSS, so it isn't repeated in the text content
+      reel.append(sep);
+    }
+  });
+  const label = document.createElement("span");
+  label.className = "visually-hidden";
+  label.textContent = finalText;
+  node.replaceChildren(label, reel);
+
+  // Roll past a full turn of digits, so even a 0 or 1 spins visibly.
+  const settle = () => columns.forEach((col) => col.style.setProperty("--n", String(10 + Number(col.dataset.digit))));
+  if (reduce) {
+    reel.classList.add("is-still");
+    settle();
+    return;
+  }
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    requestAnimationFrame(() => requestAnimationFrame(settle));
+  });
+  observer.observe(node);
+}
