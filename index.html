@@ -84,9 +84,39 @@
 
           <div class="card-actions">
             <button class="button button-primary" type="button" data-open-share aria-haspopup="dialog">Share card</button>
+            <button class="button" type="button" data-flip aria-controls="cardBack">See projects</button>
           </div>
         </article>
 
+        <article class="face face-back" id="cardBack" inert>
+          <h2 class="back-title" tabindex="-1">Projects</h2>
+
+          <div class="project">
+            <h3 class="project-name">pairrun</h3>
+            <p class="project-desc">Performance testing for pull requests. A GitHub Action and CLI that runs real user flows on the base and PR builds and blocks the merge when a change makes the app slower.</p>
+            <dl class="facts">
+              <div><dt>Tests</dt><dd>1,012</dd></div>
+              <div><dt>False blocks in 450 runs</dt><dd>0</dd></div>
+            </dl>
+            <p class="project-stack">TypeScript, Playwright, PostgreSQL, Docker</p>
+            <a class="project-link" href="https://github.com/abhinav077/pairrun" target="_blank" rel="noopener">pairrun on GitHub</a>
+          </div>
+
+          <div class="project">
+            <h3 class="project-name">Sentra</h3>
+            <p class="project-desc">Browser automation platform. Teams design automations together on a live canvas, and runs execute on a durable engine with retries and cost tracking.</p>
+            <dl class="facts">
+              <div><dt>Step types</dt><dd>15+</dd></div>
+              <div><dt>Faster repeat runs</dt><dd>48%</dd></div>
+            </dl>
+            <p class="project-stack">Next.js, TypeScript, PostgreSQL, React Flow</p>
+            <a class="project-link" href="https://github.com/abhinav077/sentra" target="_blank" rel="noopener">Sentra on GitHub</a>
+          </div>
+
+          <div class="card-actions">
+            <button class="button" type="button" data-flip aria-controls="cardFront">Back to profile</button>
+          </div>
+        </article>
       </div>
     </section>
 

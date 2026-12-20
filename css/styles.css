@@ -427,6 +427,73 @@ a {
   flex: 1 1 140px;
 }
 
+/* Back face */
+.back-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.back-title:focus {
+  outline: none;
+}
+
+.project {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.project-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.project-desc {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 12px;
+}
+
+.facts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.facts dd {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-stack {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.project-link {
+  display: inline-block;
+  margin-top: 8px;
+  padding-block: 4px;
+  font-weight: 600;
+  color: var(--accent);
+  text-underline-offset: 4px;
+}
+
 /* ---------- GitHub panel ---------- */
 .gh {
   min-width: 0;
