@@ -1,4 +1,4 @@
-import { summarize, timeAgo } from "./github-data.js";
+import { summarize, timeAgo, ACTIVITY_DAYS } from "./github-data.js";
 import { profile } from "./profile.js";
 
 const API = "https://api.github.com";
@@ -33,6 +33,21 @@ async function getJSON(path, signal) {
   throw new GitHubError("http", `GitHub returned an error (${res.status}).`);
 }
 
+// GitHub returns events 100 per page, newest first, up to 3 pages.
+// Keep paging only while the oldest event fetched is still inside the activity window,
+// so a busy month isn't cut off at 100 events.
+async function fetchRecentEvents(user, signal) {
+  const windowStart = Date.now() - ACTIVITY_DAYS * 86400000;
+  const events = [];
+  for (let page = 1; page <= 3; page++) {
+    const batch = await getJSON(`/users/${user}/events/public?per_page=100&page=${page}`, signal);
+    events.push(...batch);
+    const oldest = batch[batch.length - 1];
+    if (batch.length < 100 || !oldest || new Date(oldest.created_at).getTime() < windowStart) break;
+  }
+  return events;
+}
+
 async function fetchSummary() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -41,7 +56,7 @@ async function fetchSummary() {
     const [userData, repos, events] = await Promise.all([
       getJSON(`/users/${user}`, controller.signal),
       getJSON(`/users/${user}/repos?per_page=100&sort=pushed`, controller.signal),
-      getJSON(`/users/${user}/events/public?per_page=100`, controller.signal),
+      fetchRecentEvents(user, controller.signal),
     ]);
     return summarize({ user: userData, repos, events });
   } finally {
@@ -103,7 +118,7 @@ function renderActivity(data) {
   const summary =
     data.activityTotal === 0
       ? "No public activity in the last 30 days."
-      : `${data.activityTotal} public events on ${activeDays} of the last 30 days.`;
+      : `${data.activityTotal}${data.activityCapped ? "+" : ""} public events on ${activeDays} of the last 30 days.`;
 
   const bars = el(
     "div",
@@ -122,7 +137,7 @@ function renderActivity(data) {
   return el("div", {}, [
     el("h3", { class: "gh-section-title" }, [
       document.createTextNode("Last 30 days "),
-      el("span", { class: "gh-section-sub", text: `${data.activityTotal} public events` }),
+      el("span", { class: "gh-section-sub", text: `${data.activityTotal}${data.activityCapped ? "+" : ""} public events` }),
     ]),
     bars,
     el("div", { class: "activity-axis", "aria-hidden": "true" }, [

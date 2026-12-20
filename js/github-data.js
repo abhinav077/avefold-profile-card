@@ -57,6 +57,10 @@ export function summarize({ user, repos, events }, now = new Date()) {
     }));
 
   const activity = countActivity(events, now);
+  // GitHub serves at most 300 recent events. If all 300 fall inside the window, the true total is higher.
+  const oldest = events[events.length - 1];
+  const windowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (ACTIVITY_DAYS - 1));
+  const activityCapped = events.length >= 300 && oldest && new Date(oldest.created_at) >= windowStart;
 
   return {
     login: user.login,
@@ -69,6 +73,7 @@ export function summarize({ user, repos, events }, now = new Date()) {
     recent,
     activity,
     activityTotal: activity.reduce((sum, d) => sum + d.count, 0),
+    activityCapped: Boolean(activityCapped),
   };
 }
 
