@@ -2,7 +2,7 @@
 
 A responsive personal profile card for Abhinav Sirohi, built for the AveFold software engineer practical assignment.
 
-**Live:** _link added after deploy_
+**Live:** https://avefold-profile-card-eosin.vercel.app
 
 ## What it does
 

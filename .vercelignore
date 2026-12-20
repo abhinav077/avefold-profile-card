@@ -1,0 +1,6 @@
+tests/
+playwright.config.ts
+package.json
+package-lock.json
+TESTING.md
+.github/
