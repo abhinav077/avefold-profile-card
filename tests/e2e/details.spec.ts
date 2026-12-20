@@ -66,6 +66,77 @@ test.describe("card details", () => {
     await expect(page.locator("#toastText")).toHaveText("Email copied");
   });
 
+  test("stat numbers roll like an odometer but read as plain numbers", async ({ page, github }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const first = page.locator(".stat dd").first();
+    await first.scrollIntoViewIfNeeded();
+    await expect(first).toHaveText("12");
+    await expect(first.locator(".odo")).toHaveAttribute("aria-hidden", "true");
+    // Every digit column settles on its value: a full turn of ten plus the digit.
+    await expect.poll(() => first.locator(".odo-col").evaluateAll((cols) => cols.map((c) => c.style.getPropertyValue("--n")))).toEqual(["11", "12"]);
+  });
+
+  test("the bio comes into focus and keeps its text and highlights", async ({ page, github }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const bio = page.locator(".bio");
+    await expect(bio).toHaveClass(/is-in/);
+    await expect(bio).toHaveText("I build scalable web applications and fast, efficient software, from Postgres schemas to the pixels on screen.");
+    await expect(bio.locator("mark")).toHaveText(["scalable web applications", "Postgres schemas"]);
+  });
+
+  test("with reduced motion the bio is left as plain text", async ({ page, github }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.locator(".bio .w")).toHaveCount(0);
+  });
+
+  test("card buttons keep their names after the letters are split for the flip", async ({ page, github }) => {
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Share card", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "See projects", exact: true })).toBeVisible();
+    await expect(page.locator(".face-front .swap").first()).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("social icons grow like a dock under the cursor", async ({ page, github, isMobile }) => {
+    test.skip(isMobile, "hover only");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const links = page.locator(".link");
+    await links.nth(1).scrollIntoViewIfNeeded();
+    const box = (await links.nth(1).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+    const sizes = async () => links.evaluateAll((els) => els.map((e) => parseFloat(e.style.getPropertyValue("--s") || "1")));
+    await expect.poll(async () => (await sizes())[1]).toBeGreaterThan(1.3);
+    const [first, hovered, , last] = await sizes();
+    expect(hovered).toBeGreaterThan(first);
+    expect(first).toBeGreaterThan(last);
+    await page.mouse.move(5, 5);
+    await expect.poll(async () => (await sizes())[1]).toBe(1);
+  });
+
+  test("moving over the photo paints an ink blot that inverts it", async ({ page, github, isMobile }) => {
+    test.skip(isMobile, "hover only");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const photo = page.locator(".photo");
+    const box = (await photo.boundingBox())!;
+    await page.mouse.move(box.x + 60, box.y + 60);
+    await page.mouse.move(box.x + 200, box.y + 140, { steps: 8 });
+    const painted = () =>
+      page.locator(".photo-ink").evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i]) return true;
+        return false;
+      });
+    await expect.poll(painted).toBe(true);
+    await expect(page.locator(".photo-ink")).toHaveCSS("mix-blend-mode", "difference");
+    // Once the cursor leaves, the blot dries up completely.
+    await page.mouse.move(5, 5);
+    await expect.poll(painted, { timeout: 3000 }).toBe(false);
+  });
+
   test("social links have accessible names and open the right profiles", async ({ page, github }) => {
     await page.goto("/");
     await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/abhinav077");
