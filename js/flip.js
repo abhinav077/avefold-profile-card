@@ -14,6 +14,11 @@ export function initFlip() {
     // Move focus to the heading of the side that is now showing.
     const heading = (toBack ? back : front).querySelector("[tabindex='-1']");
     heading?.focus({ preventScroll: true });
+    // On small screens the flip button is far down the card; bring the top of the new side into view.
+    if (card.getBoundingClientRect().top < 0) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }
   }
 
   card.addEventListener("click", (event) => {
