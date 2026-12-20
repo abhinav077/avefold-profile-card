@@ -89,7 +89,14 @@ test.describe("GitHub panel", () => {
     const cell = panel(page).locator(".hm-cell[data-date]").last();
     await cell.scrollIntoViewIfNeeded();
     await cell.hover();
-    await expect(panel(page).locator(".hm-tip")).toHaveText(/^20 contributions on /);
+    const tip = page.locator(".hm-tip");
+    await expect(tip).toHaveText(/^20 contributions on /);
+    // The newest day is at the far right edge; its tooltip must stay whole and on screen.
+    const box = (await tip.boundingBox())!;
+    const width = page.viewportSize()!.width;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y).toBeGreaterThanOrEqual(0);
   });
 
   test("falls back to public events when the contribution calendar is unavailable", async ({ page }) => {

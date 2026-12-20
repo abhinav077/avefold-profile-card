@@ -258,9 +258,10 @@ function renderHeatmap(data) {
   const map = el("div", { class: "hm", style: { "--weeks": String(weeks) } }, [months, grid]);
   // On phones the year is wider than the screen, so the heatmap scrolls; make it keyboard reachable.
   const scroller = el("div", { class: "hm-scroll", tabindex: "0", role: "region", "aria-label": "Contribution heatmap" }, [map]);
-  const tip = el("div", { class: "hm-tip", role: "presentation" });
-
-  // One tooltip for all cells, moved on hover.
+  // One tooltip for all cells. It lives on <body> with fixed positioning, so the tile's
+  // rounded, clipped edges can't cut it off, and it is kept inside the window.
+  const tip = document.querySelector("body > .hm-tip") ?? document.body.appendChild(el("div", { class: "hm-tip", "aria-hidden": "true" }));
+  const hideTip = () => tip.removeAttribute("data-visible");
   grid.addEventListener("pointerover", (event) => {
     const cell = event.target.closest(".hm-cell[data-date]");
     if (!cell) return;
@@ -268,12 +269,17 @@ function renderHeatmap(data) {
     const label = source === "contributions" ? (count === 1 ? "contribution" : "contributions") : count === 1 ? "event" : "events";
     tip.textContent = `${count === 0 ? "No" : numberFormat.format(count)} ${label} on ${shortDate.format(new Date(cell.dataset.date + "T00:00"))}`;
     const box = cell.getBoundingClientRect();
-    const host = tip.parentElement.getBoundingClientRect();
-    tip.style.left = `${box.left - host.left + box.width / 2}px`;
-    tip.style.top = `${box.top - host.top}px`;
+    const margin = 8;
+    const width = tip.offsetWidth;
+    const centre = box.left + box.width / 2;
+    const left = Math.min(Math.max(centre - width / 2, margin), window.innerWidth - width - margin);
+    const above = box.top - tip.offsetHeight - 8 >= margin;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${above ? box.top - tip.offsetHeight - 8 : box.bottom + 8}px`;
     tip.setAttribute("data-visible", "");
   });
-  grid.addEventListener("pointerleave", () => tip.removeAttribute("data-visible"));
+  grid.addEventListener("pointerleave", hideTip);
+  window.addEventListener("scroll", hideTip, { passive: true });
 
   const legend = el("div", { class: "hm-legend", "aria-hidden": "true" }, [
     el("span", { text: "Less" }),
@@ -290,7 +296,6 @@ function renderHeatmap(data) {
     el("div", { class: "tile-head" }, [title, legend]),
     scroller,
     el("div", { class: "hm-foot" }, [el("div", { class: "hm-facts", style: { display: "flex", gap: "16px", flexWrap: "wrap" } }, facts)]),
-    tip,
   ]);
   // Newest weeks are on the right; on narrow screens start scrolled to them.
   requestAnimationFrame(() => {
