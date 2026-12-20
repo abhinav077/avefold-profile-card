@@ -28,7 +28,7 @@ export function renderQr(container, text) {
   svg.setAttribute("shape-rendering", "crispEdges");
   const shape = document.createElementNS(ns, "path");
   shape.setAttribute("d", path);
-  shape.setAttribute("fill", "#15212b");
+  shape.setAttribute("fill", "#0a0a0a");
   svg.append(shape);
   container.replaceChildren(svg);
 }
@@ -99,14 +99,30 @@ export function initShare() {
     if (!inside) dialog.close();
   });
 
-  document.getElementById("copyLink").addEventListener("click", async () => {
+  const copyLink = document.getElementById("copyLink");
+  const copyLabel = copyLink.querySelector("span");
+  let resetCopy;
+  copyLink.addEventListener("click", async () => {
     const ok = await copyText(urlField.value, urlField);
     toast(ok ? "Link copied" : "Couldn't copy. The link is selected, so press Ctrl+C or Cmd+C.");
+    if (!ok) return;
+    // Show a tick on the button for a moment.
+    clearTimeout(resetCopy);
+    copyLink.setAttribute("data-done", "");
+    copyLabel.textContent = "Copied";
+    resetCopy = setTimeout(() => {
+      copyLink.removeAttribute("data-done");
+      copyLabel.textContent = "Copy link";
+    }, 2000);
   });
 
-  document.getElementById("copyEmail").addEventListener("click", async () => {
+  const copyEmail = async () => {
     const ok = await copyText(profile.email);
     toast(ok ? "Email copied" : `Couldn't copy. The email is ${profile.email}`);
+  };
+  document.getElementById("copyEmail").addEventListener("click", copyEmail);
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-copy-email]")) copyEmail();
   });
 
   document.getElementById("saveContact").addEventListener("click", downloadContact);
@@ -114,7 +130,7 @@ export function initShare() {
   // The system share sheet exists mostly on phones; only show the button where it works.
   const shareData = { title: `${fullName} | ${profile.role}`, text: profile.summary };
   if (navigator.share) {
-    nativeShare.hidden = false;
+    document.getElementById("nativeShareItem").hidden = false;
     nativeShare.addEventListener("click", async () => {
       try {
         await navigator.share({ ...shareData, url: pageUrl() });
