@@ -1,34 +1,76 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countActivity, countLanguages, summarize, timeAgo, dayKey } from "../../js/github-data.js";
+import {
+  calendarFromContributions,
+  calendarFromEvents,
+  calendarHighlights,
+  countLanguages,
+  levelFor,
+  mainLanguages,
+  summarize,
+  timeAgo,
+  dayKey,
+  FALLBACK_DAYS,
+} from "../../js/github-data.js";
 
 const now = new Date(2026, 11, 20, 15, 0); // 20 Dec 2026, 3 pm local
 
-test("countActivity returns 30 days, oldest first, ending today", () => {
-  const days = countActivity([], now);
-  assert.equal(days.length, 30);
-  assert.equal(days[29].date, "2026-12-20");
-  assert.equal(days[0].date, "2026-11-21");
+test("levelFor maps counts to 0-4 relative to the busiest day", () => {
+  assert.equal(levelFor(0, 10), 0);
+  assert.equal(levelFor(1, 10), 1);
+  assert.equal(levelFor(5, 10), 2);
+  assert.equal(levelFor(10, 10), 4);
+  assert.equal(levelFor(3, 0), 0);
 });
 
-test("countActivity buckets events by local day and ignores older ones", () => {
+test("calendarFromContributions sorts days and clamps bad levels", () => {
+  const days = calendarFromContributions([
+    { date: "2026-12-20", count: 3, level: 9 },
+    { date: "2026-12-18", count: "2", level: 1 },
+    null,
+    { date: "2026-12-19", count: 0, level: -1 },
+  ]);
+  assert.deepEqual(days, [
+    { date: "2026-12-18", count: 2, level: 1 },
+    { date: "2026-12-19", count: 0, level: 0 },
+    { date: "2026-12-20", count: 3, level: 4 },
+  ]);
+});
+
+test("calendarFromEvents covers the fallback window, oldest first, ending today", () => {
+  const days = calendarFromEvents([], now);
+  assert.equal(days.length, FALLBACK_DAYS);
+  assert.equal(days.at(-1).date, "2026-12-20");
+  assert.equal(days[0].date, "2026-09-21");
+});
+
+test("calendarFromEvents buckets by local day, ignores older events, and sets levels", () => {
   const events = [
     { created_at: new Date(2026, 11, 20, 9).toISOString() },
     { created_at: new Date(2026, 11, 20, 1).toISOString() },
     { created_at: new Date(2026, 11, 19, 23).toISOString() },
-    { created_at: new Date(2026, 9, 1).toISOString() }, // outside the window
+    { created_at: new Date(2025, 0, 1).toISOString() }, // outside the window
   ];
-  const days = countActivity(events, now);
-  assert.equal(days[29].count, 2);
-  assert.equal(days[28].count, 1);
+  const days = calendarFromEvents(events, now);
+  assert.deepEqual(days.at(-1), { date: "2026-12-20", count: 2, level: 4 });
+  assert.deepEqual(days.at(-2), { date: "2026-12-19", count: 1, level: 2 });
   assert.equal(days.reduce((s, d) => s + d.count, 0), 3);
 });
 
-test("countActivity handles month and year boundaries", () => {
+test("calendarFromEvents handles month and year boundaries", () => {
   const jan2 = new Date(2027, 0, 2, 12);
-  const days = countActivity([{ created_at: new Date(2026, 11, 31, 12).toISOString() }], jan2);
-  assert.equal(days[29].date, "2027-01-02");
+  const days = calendarFromEvents([{ created_at: new Date(2026, 11, 31, 12).toISOString() }], jan2);
+  assert.equal(days.at(-1).date, "2027-01-02");
   assert.equal(days.find((d) => d.date === "2026-12-31").count, 1);
+});
+
+test("calendarHighlights finds the longest streak and busiest day", () => {
+  const counts = [1, 2, 0, 3, 3, 3, 0, 9, 0];
+  const days = counts.map((count, i) => ({ date: `2026-12-${String(i + 1).padStart(2, "0")}`, count }));
+  const { longestStreak, busiest } = calendarHighlights(days);
+  assert.equal(longestStreak, 3);
+  assert.deepEqual(busiest, { date: "2026-12-08", count: 9 });
+  assert.deepEqual(calendarHighlights([{ date: "x", count: 0 }]), { longestStreak: 0, busiest: null });
 });
 
 test("countLanguages skips forks and repos without a language", () => {
@@ -53,6 +95,8 @@ test("countLanguages groups the long tail into Other", () => {
   assert.equal(langs.reduce((s, l) => s + l.count, 0), repos.length);
 });
 
+const user = { login: "x", html_url: "https://github.com/x", public_repos: 6, followers: 1, created_at: "2022-01-01T00:00:00Z" };
+
 test("summarize counts stars on original repos only and keeps the 4 newest", () => {
   const repos = [
     { name: "a", stargazers_count: 3, pushed_at: "2026-12-01T00:00:00Z" },
@@ -62,18 +106,30 @@ test("summarize counts stars on original repos only and keeps the 4 newest", () 
     { name: "d", stargazers_count: 1, pushed_at: "2026-12-15T00:00:00Z" },
     { name: "e", stargazers_count: 0, pushed_at: "2025-01-01T00:00:00Z" },
   ];
-  const s = summarize({ user: { login: "x", public_repos: 6, followers: 1, created_at: "2022-01-01T00:00:00Z" }, repos, events: [] }, now);
+  const s = summarize({ user, repos }, now);
   assert.equal(s.stars, 6);
   assert.deepEqual(s.recent.map((r) => r.name), ["d", "b", "a", "c"]);
+  assert.equal(s.lastPushAt, "2026-12-15T00:00:00Z", "forks don't count as your own pushes");
   assert.equal(s.memberSince, 2022);
-  assert.equal(s.activityCapped, false);
 });
 
-test("summarize flags the total as capped when 300 events all fall inside the window", () => {
+test("summarize prefers the contribution calendar when it is available", () => {
+  const contributions = [
+    { date: "2026-12-19", count: 4, level: 2 },
+    { date: "2026-12-20", count: 6, level: 3 },
+  ];
+  const s = summarize({ user, repos: [], events: [], contributions }, now);
+  assert.equal(s.calendar.source, "contributions");
+  assert.equal(s.calendar.total, 10);
+  assert.equal(s.calendar.capped, false);
+});
+
+test("summarize falls back to events and flags a capped total", () => {
   const events = Array.from({ length: 300 }, (_, i) => ({ created_at: new Date(now.getTime() - i * 60000).toISOString() }));
-  const s = summarize({ user: { created_at: "2022-01-01T00:00:00Z" }, repos: [], events }, now);
-  assert.equal(s.activityCapped, true);
-  assert.equal(s.activityTotal, 300);
+  const s = summarize({ user, repos: [], events, contributions: null }, now);
+  assert.equal(s.calendar.source, "events");
+  assert.equal(s.calendar.total, 300);
+  assert.equal(s.calendar.capped, true);
 });
 
 test("timeAgo reads naturally", () => {
@@ -86,4 +142,17 @@ test("timeAgo reads naturally", () => {
 
 test("dayKey pads month and day", () => {
   assert.equal(dayKey(new Date(2026, 0, 5)), "2026-01-05");
+});
+
+test("mainLanguages keeps languages with at least a tenth of repos and drops Other", () => {
+  const langs = mainLanguages([
+    { name: "TypeScript", count: 14 },
+    { name: "JavaScript", count: 6 },
+    { name: "HTML", count: 1 },
+    { name: "Kotlin", count: 1 },
+    { name: "Other", count: 3 },
+  ]);
+  assert.deepEqual(langs.map((l) => l.name), ["TypeScript", "JavaScript"]);
+  assert.equal(Math.round(langs[0].share * 100), 56);
+  assert.deepEqual(mainLanguages([]), []);
 });

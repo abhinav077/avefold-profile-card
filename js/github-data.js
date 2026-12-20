@@ -1,7 +1,7 @@
-// Pure functions that turn raw GitHub API responses into the small summary the panel shows.
-// Kept free of DOM and network code so they are easy to test.
+// Pure functions that turn raw API responses into the small summary the page shows.
+// No DOM or network code here, so they are easy to unit test.
 
-export const ACTIVITY_DAYS = 30;
+export const FALLBACK_DAYS = 91; // GitHub's public events API only goes back about 90 days.
 
 // Local calendar date as YYYY-MM-DD.
 export function dayKey(date) {
@@ -11,19 +11,47 @@ export function dayKey(date) {
   return `${y}-${m}-${d}`;
 }
 
-// Counts public events per day for the last `days` days, oldest first, ending today.
-export function countActivity(events, now = new Date(), days = ACTIVITY_DAYS) {
+// 0 for no activity, otherwise 1–4 by share of the busiest day (same idea as GitHub's graph).
+export function levelFor(count, max) {
+  if (!count || !max) return 0;
+  return Math.min(4, Math.max(1, Math.ceil((count / max) * 4)));
+}
+
+// Contribution calendar from the contributions API: [{ date, count, level }], oldest first.
+export function calendarFromContributions(list) {
+  const days = [...list]
+    .filter((d) => d && typeof d.date === "string")
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((d) => ({ date: d.date, count: Number(d.count) || 0, level: Math.min(4, Math.max(0, Number(d.level) || 0)) }));
+  return days;
+}
+
+// Fallback calendar built from public events, for the last `days` days ending today.
+export function calendarFromEvents(events, now = new Date(), days = FALLBACK_DAYS) {
   const keys = [];
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    keys.push(dayKey(d));
+    keys.push(dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)));
   }
   const counts = Object.fromEntries(keys.map((k) => [k, 0]));
   for (const event of events) {
     const key = dayKey(new Date(event.created_at));
     if (key in counts) counts[key] += 1;
   }
-  return keys.map((date) => ({ date, count: counts[date] }));
+  const max = Math.max(0, ...Object.values(counts));
+  return keys.map((date) => ({ date, count: counts[date], level: levelFor(counts[date], max) }));
+}
+
+// Longest run of consecutive days with at least one contribution, and the busiest day.
+export function calendarHighlights(days) {
+  let longest = 0;
+  let run = 0;
+  let busiest = null;
+  for (const day of days) {
+    run = day.count > 0 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+    if (day.count > 0 && (!busiest || day.count > busiest.count)) busiest = day;
+  }
+  return { longestStreak: longest, busiest };
 }
 
 // Primary language of each original (non-fork) repo, most used first.
@@ -42,25 +70,41 @@ export function countLanguages(repos, limit = 5) {
   return [...top, { name: "Other", count: rest }];
 }
 
-export function summarize({ user, repos, events }, now = new Date()) {
-  const own = repos.filter((r) => !r.fork);
-  const recent = [...own]
-    .sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at))
-    .slice(0, 4)
-    .map((r) => ({
-      name: r.name,
-      url: r.html_url,
-      description: r.description || "",
-      language: r.language || "",
-      stars: r.stargazers_count || 0,
-      pushedAt: r.pushed_at,
-    }));
+// Only the languages that make up a real share of the work (10% of repos by default),
+// so a one-off HTML page or a single Kotlin experiment doesn't show up as a "skill".
+export function mainLanguages(languages, minShare = 0.1) {
+  const total = languages.reduce((sum, l) => sum + l.count, 0);
+  if (!total) return [];
+  return languages
+    .filter((l) => l.name !== "Other")
+    .map((l) => ({ ...l, share: l.count / total }))
+    .filter((l) => l.share >= minShare);
+}
 
-  const activity = countActivity(events, now);
-  // GitHub serves at most 300 recent events. If all 300 fall inside the window, the true total is higher.
-  const oldest = events[events.length - 1];
-  const windowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (ACTIVITY_DAYS - 1));
-  const activityCapped = events.length >= 300 && oldest && new Date(oldest.created_at) >= windowStart;
+export function summarize({ user, repos, events = [], contributions = null }, now = new Date()) {
+  const own = repos.filter((r) => !r.fork);
+  const byPush = [...own].sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at));
+  const recent = byPush.slice(0, 4).map((r) => ({
+    name: r.name,
+    url: r.html_url,
+    description: r.description || "",
+    language: r.language || "",
+    stars: r.stargazers_count || 0,
+    pushedAt: r.pushed_at,
+  }));
+
+  let calendar;
+  if (contributions && contributions.length) {
+    const days = calendarFromContributions(contributions);
+    calendar = { source: "contributions", days, total: days.reduce((s, d) => s + d.count, 0), capped: false };
+  } else {
+    const days = calendarFromEvents(events, now);
+    // GitHub serves at most 300 events. If all 300 fall inside the window, the real total is higher.
+    const oldest = events[events.length - 1];
+    const windowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (FALLBACK_DAYS - 1));
+    const capped = events.length >= 300 && !!oldest && new Date(oldest.created_at) >= windowStart;
+    calendar = { source: "events", days, total: days.reduce((s, d) => s + d.count, 0), capped };
+  }
 
   return {
     login: user.login,
@@ -69,15 +113,14 @@ export function summarize({ user, repos, events }, now = new Date()) {
     followers: user.followers,
     stars: own.reduce((sum, r) => sum + (r.stargazers_count || 0), 0),
     memberSince: new Date(user.created_at).getFullYear(),
+    lastPushAt: byPush[0]?.pushed_at || null,
     languages: countLanguages(repos),
     recent,
-    activity,
-    activityTotal: activity.reduce((sum, d) => sum + d.count, 0),
-    activityCapped: Boolean(activityCapped),
+    calendar,
   };
 }
 
-// "3 days ago", "in 2 hours", etc.
+// "3 days ago", "yesterday", "just now".
 export function timeAgo(isoOrMs, now = Date.now()) {
   const then = typeof isoOrMs === "number" ? isoOrMs : new Date(isoOrMs).getTime();
   const seconds = Math.round((then - now) / 1000);
