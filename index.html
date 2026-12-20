@@ -19,6 +19,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://api.github.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <script type="module" src="js/main.js"></script>
@@ -82,7 +83,37 @@
       </div>
     </section>
 
+    <!-- Live GitHub data, filled in by js/github.js -->
+    <section class="gh" id="github" aria-labelledby="ghTitle" aria-busy="true">
+      <div class="gh-head">
+        <div>
+          <h2 id="ghTitle">On GitHub</h2>
+          <a class="gh-handle" href="https://github.com/abhinav077" target="_blank" rel="noopener">@abhinav077</a>
+        </div>
+        <div class="gh-status">
+          <span id="ghUpdated" class="gh-updated"></span>
+          <button class="button button-small" type="button" id="ghRefresh">Refresh</button>
+        </div>
+      </div>
+
+      <p class="gh-notice" id="ghNotice" role="status" hidden></p>
+
+      <div class="gh-body" id="ghBody">
+        <!-- Loading placeholder, replaced when data arrives -->
+        <div class="gh-skeleton" aria-hidden="true">
+          <div class="sk sk-stats"></div>
+          <div class="sk sk-strip"></div>
+          <div class="sk sk-bar"></div>
+          <div class="sk sk-list"></div>
+        </div>
+        <p class="visually-hidden">Loading GitHub activity</p>
+      </div>
+    </section>
   </main>
+
+  <footer class="footer">
+    <p>GitHub data loads live from the public GitHub API.</p>
+  </footer>
 
 </body>
 </html>
