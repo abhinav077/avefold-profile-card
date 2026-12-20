@@ -376,3 +376,30 @@ export function initDock() {
     links.forEach((link) => link.style.removeProperty("--s"));
   });
 }
+
+// ---------------------------------------------------------------------------
+// Letter swap: on hover each letter of a button's label flips over, one after another.
+export function initLetterSwap(selector = ".card-actions .button") {
+  document.querySelectorAll(selector).forEach((button) => {
+    const textNode = [...button.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+    if (!textNode) return;
+    const text = textNode.textContent.trim();
+    const label = document.createElement("span");
+    label.className = "visually-hidden";
+    label.textContent = text;
+    const swap = document.createElement("span");
+    swap.className = "swap";
+    swap.setAttribute("aria-hidden", "true");
+    [...text].forEach((char, i) => {
+      const letter = document.createElement("span");
+      letter.className = "swap-l";
+      letter.style.setProperty("--k", String(i));
+      const glyph = char === " " ? " " : char;
+      letter.innerHTML = "<span></span><span></span>";
+      letter.firstChild.textContent = glyph;
+      letter.lastChild.textContent = glyph;
+      swap.append(letter);
+    });
+    textNode.replaceWith(label, swap);
+  });
+}
