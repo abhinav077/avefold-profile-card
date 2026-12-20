@@ -270,3 +270,47 @@ export function initInkPhoto() {
     last = null;
   });
 }
+
+// ---------------------------------------------------------------------------
+// Bio: words come into focus one after another, then a marker sweeps under key phrases.
+export function initBioReveal() {
+  const bio = document.querySelector(".bio");
+  if (!bio || reduceMotion.matches || !("IntersectionObserver" in window)) return;
+  let k = 0;
+  const wrap = (node) => {
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const parts = child.textContent.split(/(\s+)/);
+        const frag = document.createDocumentFragment();
+        for (const part of parts) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) frag.append(part);
+          else {
+            const w = document.createElement("span");
+            w.className = "w";
+            w.style.setProperty("--k", String(k++));
+            w.textContent = part;
+            frag.append(w);
+          }
+        }
+        child.replaceWith(frag);
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        wrap(child);
+        if (child.tagName === "MARK") child.style.setProperty("--k", String(k));
+      }
+    }
+  };
+  wrap(bio);
+  bio.style.setProperty("--words", String(k));
+  bio.classList.add("is-ready");
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      observer.disconnect();
+      // Let the page's entrance settle before the words resolve.
+      setTimeout(() => bio.classList.add("is-in"), 350);
+    },
+    { rootMargin: "0px 0px -10% 0px" },
+  );
+  observer.observe(bio);
+}

@@ -8,6 +8,7 @@
   --surface-3: #ebebec;
   --ink: #0a0a0a;
   --ink-inverse: #ffffff;
+  --mark: rgba(10, 10, 10, 0.12);
   --muted: #5b5b5f;
   --line: rgba(10, 10, 10, 0.08);
   --line-strong: rgba(10, 10, 10, 0.16);
@@ -39,6 +40,7 @@
   --surface-3: #1c1c1c;
   --ink: #f5f5f5;
   --ink-inverse: #0a0a0a;
+  --mark: rgba(255, 255, 255, 0.2);
   --muted: #a0a0a0;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
@@ -1840,4 +1842,36 @@ button {
 
 .photo-caption {
   z-index: 1;
+}
+
+/* Bio: words resolve from blur, then a marker sweeps under key phrases. */
+.bio mark {
+  background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 88% / 100% 42%;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bio.is-ready .w {
+  display: inline-block;
+  opacity: 0.12;
+  filter: blur(6px);
+  transform: translateY(4px);
+  transition: opacity 0.6s var(--ease), filter 0.6s var(--ease), transform 0.6s var(--ease);
+  transition-delay: calc(var(--k) * 40ms);
+}
+
+.bio.is-ready.is-in .w {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.bio.is-ready mark {
+  background-size: 0% 42%;
+  transition: background-size 0.7s var(--ease);
+  transition-delay: calc(var(--words) * 40ms + 250ms);
+}
+
+.bio.is-ready.is-in mark {
+  background-size: 100% 42%;
 }
