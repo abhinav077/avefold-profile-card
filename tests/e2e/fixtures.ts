@@ -29,12 +29,25 @@ export function makeEvents(count: number, spacingMs = 3600000) {
   return Array.from({ length: count }, (_, i) => ({ id: String(i), type: "PushEvent", created_at: new Date(now - i * spacingMs).toISOString() }));
 }
 
+// A year of daily contributions ending today, with a few busy days.
+export function makeContributions(days = 365) {
+  const today = new Date();
+  return Array.from({ length: days }, (_, i) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1 - i));
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const count = i === days - 1 ? 20 : i % 7 === 0 ? 0 : (i % 5) + 1; // today is the busiest day
+    const level = count === 0 ? 0 : Math.min(4, Math.ceil(count / 5));
+    return { date, count, level };
+  });
+}
+
 export type GitHubMock = {
   calls: string[];
 };
 
 type MockOptions = {
   fail?: "rate-limit" | "network" | "server";
+  contributions?: object[] | "fail";
   events?: object[] | ((page: number) => object[]);
   repos?: object[];
 };
@@ -42,6 +55,17 @@ type MockOptions = {
 // Replace the GitHub API with fixed data so tests never depend on the network or rate limits.
 export async function mockGitHub(page: Page, options: MockOptions = {}): Promise<GitHubMock> {
   const mock: GitHubMock = { calls: [] };
+  await page.route("https://github-contributions-api.jogruber.de/**", async (route: Route) => {
+    mock.calls.push("contributions");
+    if (options.fail === "network" || options.contributions === "fail") return route.abort("internetdisconnected");
+    const contributions = options.contributions ?? makeContributions();
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ total: {}, contributions }),
+    });
+  });
   await page.route("https://api.github.com/**", async (route: Route) => {
     const url = new URL(route.request().url());
     mock.calls.push(url.pathname + url.search);
@@ -80,7 +104,7 @@ export async function mockGitHub(page: Page, options: MockOptions = {}): Promise
 // Every test runs offline: GitHub is mocked, fonts and the avatar image are blocked.
 export const test = base.extend<{ github: GitHubMock }>({
   github: async ({ page }, use) => {
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+    await page.route(/fontshare\.com/, (route) => route.abort());
     await page.route(/avatars\.githubusercontent\.com/, (route) => route.abort());
     await use(await mockGitHub(page));
   },

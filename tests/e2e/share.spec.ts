@@ -31,7 +31,7 @@ test.describe("share kit", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/");
     await page.getByRole("button", { name: "Share card" }).click();
-    await page.getByRole("button", { name: "Copy email" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Copy email" }).click();
     await expect(page.locator("#toast")).toHaveText("Email copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("abhinavsirohi077@gmail.com");
   });

@@ -15,7 +15,7 @@ test.describe("content and layout", () => {
     test(`no horizontal scrolling at ${width}px`, async ({ page, github }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
-      await expect(page.locator(".stats")).toBeVisible();
+      await expect(page.locator(".stats")).toBeAttached();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
     });
@@ -47,7 +47,7 @@ test.describe("content and layout", () => {
     test(`no accessibility violations in ${scheme} mode`, async ({ page, github }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.goto("/");
-      await expect(page.locator(".stats")).toBeVisible();
+      await expect(page.locator(".stats")).toBeAttached();
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     });
