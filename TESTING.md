@@ -44,3 +44,20 @@ Problems found while writing the tests:
 |---|---------------|-----|
 | 1 | The first version of the "hidden side can't be reached" test failed even though the side was hidden correctly: Playwright's role queries still find links inside `inert` elements. | The test now tabs through the card and checks that focus never lands on the hidden side. |
 | 2 | One theme test failed once on a cold start. | Ran the whole suite 3 times (234 runs): all passed. CI retries once to absorb cold starts. |
+
+## Round 4: redesign
+
+The page was redesigned: a black dark theme, new type, a contribution heatmap, a Stack strip and a scratch-to-reveal contact card. Checked with headless Chromium screenshots at 1280×860 (light and dark) and on an iPhone 13 viewport, then with the full suite: 17 unit tests and 53 Playwright tests on two viewports (106 runs, 5 skipped because they need a mouse or the desktop-only clock).
+
+| # | Problem found | Fix |
+|---|---------------|-----|
+| 1 | Body text rendered in the wrong typeface. Asking Fontshare for two families in one request returned a different font. | Request each family with its own stylesheet link. Checked in the browser that every weight loads. |
+| 2 | The heatmap collapsed to nothing. The render helper set styles with `Object.assign`, which ignores CSS custom properties such as `--weeks`. | Set any style starting with `--` through `setProperty`. |
+| 3 | The heatmap overflowed its tile and the first month label was cut off. | Size cells from the tile width with container query units, and only label a month when it has three weeks of room. |
+| 4 | The sticky card hid its own buttons on shorter screens. | The card scrolls with the page. |
+| 5 | The right column split into six narrow columns, because tiles kept their `span 6` inside a plain grid. | Gave that grid one explicit column. |
+| 6 | Scratching the contact card barely cleared it. The eraser reused the hatch colour, which is 16% opaque, and erasing only removes as much as the brush's opacity. | Erase with an opaque brush. |
+| 7 | axe flagged the avatar link in the header (no text) and the heatmap, which scrolls on phones but couldn't be reached by keyboard. | Gave the link a name, and made the heatmap a focusable, labelled region. |
+| 8 | One-off languages (a single HTML or Kotlin repo) showed up like main skills. | Only languages in at least a tenth of repos are shown; frameworks GitHub can't detect are listed in the Stack strip. |
+| 9 | "Followers" and "On GitHub since" were weak numbers, and the year was wider than the others, so the row looked uneven. | Replaced them with contributions in the last year and longest streak, with labels kept to one line. |
+
