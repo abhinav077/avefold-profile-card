@@ -1865,7 +1865,10 @@ button {
   25% { filter: blur(2.5px); }
 }
 
-.odo.is-still .odo-col::before {
+/* Once rolled, drop the animation so the digits are plain text again. A finished blur
+   animation keeps them on their own layer, which Safari misplaces in theme-switch snapshots. */
+.odo.is-still .odo-col::before,
+.odo.is-done .odo-col::before {
   transition: none;
   animation: none;
 }

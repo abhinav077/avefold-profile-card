@@ -128,6 +128,8 @@ export function odometer(node, finalText) {
     if (!entries.some((e) => e.isIntersecting)) return;
     observer.disconnect();
     requestAnimationFrame(() => requestAnimationFrame(settle));
+    // Longest roll is 1.6 s plus 90 ms per digit; then make the digits static.
+    setTimeout(() => reel.classList.add("is-done"), 1600 + columns.length * 90 + 200);
   });
   observer.observe(node);
 }
