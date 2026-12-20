@@ -326,14 +326,14 @@ function renderStack(data) {
 
 function renderRepos(data) {
   if (!data.recent.length) return null;
-  const rows = data.recent.map((repo) => {
+  const rows = data.recent.map((repo, i) => {
     const meta = [];
     if (repo.language) {
       meta.push(el("span", {}, [el("span", { class: "lang-dot", style: { background: languageColor(repo.language) }, "aria-hidden": "true" }), repo.language]));
     }
     if (repo.stars) meta.push(el("span", {}, [icon("star", "icon icon-small"), String(repo.stars)]));
     meta.push(el("span", { text: `Updated ${timeAgo(repo.pushedAt)}` }));
-    return el("li", { class: "repo" }, [
+    return el("li", { class: "repo", style: { "--k": String(i) } }, [
       el("a", { href: repo.url, target: "_blank", rel: "noopener" }, [
         el("span", { class: "repo-name", text: repo.name }),
         icon("arrow", "icon repo-arrow"),
