@@ -73,3 +73,17 @@ Each effect was checked in headless Chromium, captured mid-animation and while h
 | 4 | Splitting button labels into letters for the flip could have changed what screen readers announce. | The letters are `aria-hidden`; a hidden copy of the label keeps the button names "Share card" and "See projects". A test checks this. |
 | 5 | The tool strip stopped when hovered. | It keeps moving; the item under the cursor turns to ink instead. |
 
+## Round 6: phones, Safari and the live site
+
+After deploying, switching theme on a phone briefly showed a mirrored copy of the page before the new theme snapped in. The suite now also runs on iPhone 13 (WebKit, which every iOS browser uses), iPad and desktop Firefox: 63 tests on 5 setups (315 runs, 27 skipped because they need a mouse or only apply to one engine). Each screen size from 320px to 1920px, plus a phone on its side, was also checked by screenshot and for anything overflowing or cut off.
+
+| # | Problem found | Fix |
+|---|---------------|-----|
+| 1 | Switching theme on an iPhone showed the Projects side of the card mirrored over the page. The circle reveal uses a View Transition, which snapshots the page as a flat image; flattening ignores `backface-visibility`, so the turned-away face showed through. | The face that is turned away is also `visibility: hidden` once the flip finishes. |
+| 2 | In Safari, with the page scrolled, parts of that snapshot were drawn in the wrong place (stat numbers at the top of the screen). This is a WebKit bug that CSS can't work around. | Phones and Safari get a 0.4 s colour fade instead of the snapshot; desktop Chrome, Edge and Firefox keep the circle reveal. |
+| 3 | Some boxes kept their old colours for a moment after the switch, because their own colour transitions were still running. | Element transitions are paused during the switch. |
+| 4 | The rolled stat digits stayed on their own graphics layer after the animation, which is what Safari misplaced. | The roll animation is removed once it has finished. |
+| 5 | On a phone held sideways, a fast fling skipped the stats, heatmap and Stack tiles: they passed the screen between two frames, never "appeared", and stayed invisible. | Anything scrolled past is revealed too. A test jumps straight to the bottom and checks every tile. |
+| 6 | On a 320px phone "Longest streak" was cut off to "Longest str…". | Labels wrap when the stats sit in two narrow columns. |
+| 7 | Clipboard tests only worked in Chromium, the only engine that lets a test grant clipboard access. | Other engines check the confirmation message instead. The copy itself runs straight from the tap, which Safari requires. |
+

@@ -2,7 +2,7 @@
 
 A responsive personal profile card for Abhinav Sirohi, built for the AveFold software engineer practical assignment.
 
-**Live:** https://avefold-profile-card-eosin.vercel.app
+**Live:** https://abhinavavefold.vercel.app
 
 ## What it does
 
@@ -63,9 +63,9 @@ tests/e2e/           Playwright tests
 
 ```bash
 npm install
-npx playwright install chromium
+npx playwright install chromium webkit firefox
 npm run test:unit   # 17 unit tests
-npm test            # 59 Playwright tests x 2 viewports (desktop, Pixel 7)
+npm test            # 63 Playwright tests x 5 setups (desktop Chrome, Pixel 7, iPhone 13 Safari, iPad, Firefox)
 ```
 
 The GitHub API and contributions endpoint are mocked in tests, so they run offline and can force the rate-limit, offline and server-error states. GitHub Actions runs both suites on every push.
