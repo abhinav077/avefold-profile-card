@@ -58,8 +58,8 @@ test.describe("card details", () => {
     await expect(page.locator(".scratch-email")).toHaveAttribute("href", "mailto:abhinavsirohi077@gmail.com");
   });
 
-  test("Copy email in the contact tile copies the address", async ({ page, github, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  test("Copy email in the contact tile copies the address", async ({ page, github, context, browserName }) => {
+    if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/");
     await page.locator(".scratch-reveal").click();
     await page.locator("[data-copy-email]").click();

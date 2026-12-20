@@ -19,21 +19,22 @@ test.describe("share kit", () => {
   });
 
   test("Copy link puts the URL on the clipboard and confirms", async ({ page, context, github, browserName }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    // Only Chromium lets a test grant clipboard access; elsewhere the confirmation is checked.
+    if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/");
     await page.getByRole("button", { name: "Share card" }).click();
     await page.getByRole("button", { name: "Copy link" }).click();
     await expect(page.locator("#toast")).toHaveText("Link copied");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL("/", page.url()).href);
+    if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL("/", page.url()).href);
   });
 
-  test("Copy email puts the email on the clipboard", async ({ page, context, github }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  test("Copy email puts the email on the clipboard", async ({ page, context, github, browserName }) => {
+    if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/");
     await page.getByRole("button", { name: "Share card" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Copy email" }).click();
     await expect(page.locator("#toast")).toHaveText("Email copied");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("abhinavsirohi077@gmail.com");
+    if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("abhinavsirohi077@gmail.com");
   });
 
   test("Save contact downloads a valid vCard", async ({ page, github }) => {
