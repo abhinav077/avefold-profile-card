@@ -4,170 +4,85 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Abhinav Sirohi | Software Developer</title>
+  <meta name="description" content="Abhinav Sirohi, software developer building scalable web applications and fast, efficient software.">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Profile card of Abhinav Sirohi, software developer building fast, scalable web applications.">
-  <script>
-    // Apply the saved or system theme before first paint to avoid a flash of the wrong theme.
-    (function () {
-      var saved = null;
-      try { saved = localStorage.getItem("theme"); } catch (e) {}
-      var theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.dataset.theme = theme;
-    })();
-  </script>
+  <meta name="theme-color" content="#e9eef2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e161c" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="Abhinav Sirohi | Software Developer">
+  <meta property="og:description" content="Software developer building scalable web applications and fast, efficient software.">
+  <meta property="og:image" content="https://avatars.githubusercontent.com/u/110178159?v=4">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+  <!-- Runs before first paint so the page never flashes the wrong theme. -->
+  <script src="js/theme-init.js"></script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #e9eef2;
-      --surface: #fbfcfd;
-      --ink: #15212b;
-      --muted: #52616e;
-      --line: #d3dce3;
-      --accent: #0d6b63;
-      --accent-ink: #ffffff;
-    }
-
-    [data-theme="dark"] {
-      --bg: #0e161c;
-      --surface: #16222b;
-      --ink: #e4ecf1;
-      --muted: #93a3af;
-      --line: #27353f;
-      --accent: #5cc8b9;
-      --accent-ink: #0e161c;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      grid-template-rows: auto 1fr;
-      justify-items: center;
-      padding: 16px 16px 32px;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: "Schibsted Grotesk", system-ui, sans-serif;
-      transition: background-color 0.3s, color 0.3s;
-    }
-
-    .topbar {
-      width: 100%;
-      max-width: 420px;
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 16px;
-    }
-
-    .theme-toggle {
-      padding: 8px 14px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--surface);
-      color: var(--ink);
-      font: inherit;
-      cursor: pointer;
-    }
-
-    .card {
-      width: 100%;
-      max-width: 420px;
-      align-self: start;
-      padding: clamp(20px, 6vw, 32px);
-      border-radius: 20px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-    }
-
-    .avatar {
-      display: block;
-      width: 88px;
-      height: 88px;
-      border-radius: 50%;
-      background: var(--line);
-    }
-
-    :focus-visible {
-      outline: 3px solid var(--accent);
-      outline-offset: 3px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; }
-    }
-
-    h1 {
-      margin: 20px 0 4px;
-      font-size: 2.4rem;
-      line-height: 1.05;
-      letter-spacing: -0.02em;
-    }
-
-    .role {
-      margin: 0;
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .bio {
-      color: var(--muted);
-      line-height: 1.55;
-    }
-
-    .skills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 0;
-      list-style: none;
-    }
-
-    .skills li {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-  </style>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <header class="topbar">
-    <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark mode</button>
+    <span class="monogram" aria-hidden="true">AS</span>
+    <div class="topbar-actions">
+      <button class="button button-quiet theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.2 4.2l1.8 1.8M18 18l1.8 1.8M1.5 12H4M20 12h2.5M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+        Dark mode
+      </button>
+    </div>
   </header>
 
-  <main class="card">
-    <img class="avatar" src="https://avatars.githubusercontent.com/u/110178159?v=4" alt="Portrait of Abhinav Sirohi" width="88" height="88">
-    <h1>Abhinav Sirohi</h1>
-    <p class="role">Software Developer</p>
-    <p class="bio">I build scalable web applications and fast, efficient software. Currently a frontend developer at Nolox in Greater Noida.</p>
-    <ul class="skills">
-      <li>TypeScript</li>
-      <li>React &amp; Next.js</li>
-      <li>Node.js &amp; PostgreSQL</li>
-    </ul>
+  <main id="main" class="layout">
+    <!-- Profile card: front shows the profile, back shows projects. -->
+    <section class="card" id="profileCard" data-side="front" aria-label="Profile card">
+      <div class="card-inner">
+        <article class="face face-front" id="cardFront">
+          <div class="identity">
+            <img class="avatar" src="https://avatars.githubusercontent.com/u/110178159?v=4" alt="Portrait of Abhinav Sirohi" width="96" height="96">
+            <div>
+              <h1 class="name" tabindex="-1">Abhinav Sirohi</h1>
+              <p class="role">Software Developer</p>
+            </div>
+          </div>
+
+          <p class="position">Frontend Developer at Nolox, Greater Noida, India</p>
+          <p class="bio">I build scalable web applications and fast, efficient software, from Postgres schemas to the pixels on screen.</p>
+
+          <h2 class="section-title">Skills</h2>
+          <ul class="skills">
+            <li class="skill">
+              <span class="skill-name">TypeScript</span>
+              <span class="skill-proof">Validation shared between client and API</span>
+            </li>
+            <li class="skill">
+              <span class="skill-name">React &amp; Next.js</span>
+              <span class="skill-proof">Cut dashboard load time from 3.1 s to 1.7 s</span>
+            </li>
+            <li class="skill">
+              <span class="skill-name">Node.js &amp; PostgreSQL</span>
+              <span class="skill-proof">Cut p95 API latency by 60%</span>
+            </li>
+          </ul>
+          <p class="also">Also: Docker, Redis, Playwright, GitHub Actions, Tailwind CSS</p>
+
+          <ul class="links" aria-label="Find me online">
+            <li><a href="https://github.com/abhinav077" rel="me noopener" target="_blank">GitHub</a></li>
+            <li><a href="https://www.linkedin.com/in/abhinav-sirohi-a34b67303" rel="me noopener" target="_blank">LinkedIn</a></li>
+            <li><a href="https://leetcode.com/u/abhinavsirohii/" rel="me noopener" target="_blank">LeetCode</a></li>
+            <li><a href="mailto:abhinavsirohi077@gmail.com">Email</a></li>
+          </ul>
+
+        </article>
+
+      </div>
+    </section>
+
   </main>
 
-  <script>
-    const root = document.documentElement;
-    const toggle = document.getElementById("themeToggle");
-
-    function render(theme) {
-      root.dataset.theme = theme;
-      toggle.setAttribute("aria-pressed", String(theme === "dark"));
-    }
-
-    render(root.dataset.theme);
-
-    toggle.addEventListener("click", () => {
-      const next = root.dataset.theme === "dark" ? "light" : "dark";
-      render(next);
-      try { localStorage.setItem("theme", next); } catch (e) {}
-    });
-  </script>
 </body>
 </html>
