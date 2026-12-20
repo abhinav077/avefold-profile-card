@@ -1460,9 +1460,7 @@ button {
   animation: marquee 28s linear infinite;
 }
 
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
-}
+
 
 @keyframes marquee {
   to {
@@ -1484,9 +1482,16 @@ button {
   transition: background-color 0.2s, border-color 0.2s;
 }
 
+.stack-item {
+  transition: background-color 0.25s, border-color 0.25s, color 0.25s, scale 0.3s var(--ease);
+}
+
+/* The strip keeps moving; the item under the cursor flips to ink. */
 .stack-item:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-3);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ink-inverse);
+  scale: 1.06;
 }
 
 .stack-item .icon {
@@ -1874,4 +1879,14 @@ button {
 
 .bio.is-ready.is-in mark {
   background-size: 100% 42%;
+}
+
+/* Chips drifting toward the cursor */
+.chips li {
+  transition: translate 0.45s var(--ease), rotate 0.45s var(--ease), border-color 0.2s, color 0.2s;
+}
+
+.chips li:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
 }

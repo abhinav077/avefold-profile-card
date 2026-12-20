@@ -314,3 +314,36 @@ export function initBioReveal() {
   );
   observer.observe(bio);
 }
+
+// ---------------------------------------------------------------------------
+// Chips drift toward a nearby cursor, each by a different amount, like layers.
+export function initChipLean() {
+  const chips = [...document.querySelectorAll(".chips li")];
+  if (!chips.length) return;
+  const depth = chips.map((_, i) => 0.55 + ((i * 37) % 10) / 20); // 0.55 .. 1.0, uneven on purpose
+  const REACH = 150;
+  const MAX = 7;
+  let frame = 0;
+  const reset = () => chips.forEach((c) => ((c.style.translate = ""), (c.style.rotate = "")));
+  document.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || reduceMotion.matches) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      chips.forEach((chip, i) => {
+        const b = chip.getBoundingClientRect();
+        const dx = event.clientX - (b.left + b.width / 2);
+        const dy = event.clientY - (b.top + b.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > REACH || d === 0) {
+          chip.style.translate = "";
+          chip.style.rotate = "";
+          return;
+        }
+        const pull = (1 - d / REACH) * MAX * depth[i];
+        chip.style.translate = `${((dx / d) * pull).toFixed(1)}px ${((dy / d) * pull).toFixed(1)}px`;
+        chip.style.rotate = `${((dx / REACH) * 4 * depth[i]).toFixed(2)}deg`;
+      });
+    });
+  });
+  document.addEventListener("pointerleave", reset);
+}
