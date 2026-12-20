@@ -5,7 +5,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
 // Buttons and links lean toward the cursor while it is over them.
-export function initMagnetic(selector = ".card-actions .button, .link, .topbar .icon-button, .topbar .button, .scratch-actions .button") {
+export function initMagnetic(selector = ".card-actions .button, .topbar .icon-button, .topbar .button, .scratch-actions .button") {
   const STRENGTH = 0.28;
   const MAX = 8; // px
   document.addEventListener("pointermove", (event) => {
@@ -346,4 +346,33 @@ export function initChipLean() {
     });
   });
   document.addEventListener("pointerleave", reset);
+}
+
+// ---------------------------------------------------------------------------
+// Social icons as a dock: the icon under the cursor grows most, its neighbours a little.
+export function initDock() {
+  const dock = document.querySelector(".links");
+  if (!dock) return;
+  const links = [...dock.querySelectorAll(".link")];
+  const REACH = 120;
+  const GROW = 0.42;
+  let frame = 0;
+  dock.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || reduceMotion.matches) return;
+    dock.classList.add("is-docking");
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      links.forEach((link) => {
+        const b = link.getBoundingClientRect();
+        const d = Math.abs(event.clientX - (b.left + b.width / 2));
+        const f = Math.max(0, 1 - d / REACH);
+        link.style.setProperty("--s", (1 + GROW * f * f).toFixed(3));
+      });
+    });
+  });
+  dock.addEventListener("pointerleave", () => {
+    cancelAnimationFrame(frame);
+    dock.classList.remove("is-docking");
+    links.forEach((link) => link.style.removeProperty("--s"));
+  });
 }

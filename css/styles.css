@@ -717,21 +717,35 @@ button {
 /* Social links as a small dock with labels on hover */
 .links {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
-  padding: 18px 10px 0;
+  height: 46px;
+  box-sizing: content-box;
+  padding: 24px 10px 0;
 }
 
 .link {
   position: relative;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: calc(46px * var(--s, 1));
+  height: calc(46px * var(--s, 1));
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--s, 1));
   background: var(--surface-2);
   color: var(--ink);
-  transition: transform 0.35s var(--ease), translate 0.4s var(--ease), background-color 0.2s;
+  transition: width 0.2s var(--ease), height 0.2s var(--ease), border-radius 0.2s var(--ease), transform 0.35s var(--ease), background-color 0.2s;
+}
+
+.link .icon {
+  width: calc(20px * var(--s, 1));
+  height: calc(20px * var(--s, 1));
+  transition: width 0.2s var(--ease), height 0.2s var(--ease);
+}
+
+/* While the dock is magnifying, size comes from the cursor, not the hover lift. */
+.links.is-docking .link:hover {
+  transform: none;
 }
 
 .link:hover,
