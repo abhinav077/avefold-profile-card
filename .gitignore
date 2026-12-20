@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Test artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Deployment
+.vercel/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editor folders
+.vscode/
+.idea/
+
+# Local notes
+docs/
+notes/
+*.local.md
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log
