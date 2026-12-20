@@ -67,24 +67,38 @@ export function initScramble() {
 }
 
 // Elements with .reveal-scroll get .is-in the first time they enter the viewport.
+// A fast fling or a jump (scroll-to-top tap, find in page) can carry a short tile past
+// the screen between two frames, so the observer never sees it. A scroll check catches
+// those: anything whose top is above the bottom of the screen is revealed too.
 let observer;
+const pending = new Set();
+function show(node) {
+  if (!pending.delete(node)) return;
+  node.classList.add("is-in");
+  node.dispatchEvent(new CustomEvent("revealed"));
+  observer?.unobserve(node);
+}
+let checking = 0;
+function revealPassed() {
+  checking = 0;
+  for (const node of pending) if (node.isConnected && node.getBoundingClientRect().top < window.innerHeight) show(node);
+}
 export function revealOnScroll(nodes) {
   if (!("IntersectionObserver" in window) || reduceMotion.matches) {
     nodes.forEach((n) => n.classList.add("is-in"));
     return;
   }
-  observer ??= new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("is-in");
-        entry.target.dispatchEvent(new CustomEvent("revealed"));
-        observer.unobserve(entry.target);
-      }
-    },
-    { rootMargin: "0px 0px -8% 0px" },
-  );
-  nodes.forEach((n) => observer.observe(n));
+  if (!observer) {
+    observer = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.isIntersecting && show(entry.target)),
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    window.addEventListener("scroll", () => (checking ||= requestAnimationFrame(revealPassed)), { passive: true });
+  }
+  nodes.forEach((n) => {
+    pending.add(n);
+    observer.observe(n);
+  });
 }
 
 // ---------------------------------------------------------------------------
