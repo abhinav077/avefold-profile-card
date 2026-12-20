@@ -1,6 +1,6 @@
 // Tilts the profile card toward the pointer and moves a soft light across it.
 // Only on devices with a precise pointer, and never when reduced motion is requested.
-const MAX_TILT = 7; // degrees
+const MAX_TILT = 3; // degrees: enough to feel alive without the card swinging around
 
 export function initTilt() {
   const card = document.getElementById("profileCard");

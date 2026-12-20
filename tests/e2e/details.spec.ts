@@ -18,7 +18,7 @@ test.describe("card details", () => {
     await expect.poll(() => tilt.evaluate((el) => el.style.getPropertyValue("--ry"))).not.toBe("");
     const ry = parseFloat(await tilt.evaluate((el) => el.style.getPropertyValue("--ry")));
     expect(ry).toBeGreaterThan(0);
-    expect(Math.abs(ry)).toBeLessThanOrEqual(7);
+    expect(Math.abs(ry)).toBeLessThanOrEqual(3);
     await page.mouse.move(5, 5);
     await expect.poll(() => tilt.evaluate((el) => el.style.getPropertyValue("--ry"))).toBe("0deg");
   });
