@@ -42,5 +42,5 @@ Problems found while writing the tests:
 
 | # | Problem found | Fix |
 |---|---------------|-----|
-| 1 | The first version of the "hidden side can't be reached" test always passed, because Playwright's role queries still see `inert` elements. | The test now tabs through the card and checks that focus never lands on the hidden side. |
+| 1 | The first version of the "hidden side can't be reached" test failed even though the side was hidden correctly: Playwright's role queries still find links inside `inert` elements. | The test now tabs through the card and checks that focus never lands on the hidden side. |
 | 2 | One theme test failed once on a cold start. | Ran the whole suite 3 times (234 runs): all passed. CI retries once to absorb cold starts. |
