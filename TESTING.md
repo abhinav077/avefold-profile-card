@@ -87,3 +87,25 @@ After deploying, switching theme on a phone briefly showed a mirrored copy of th
 | 6 | On a 320px phone "Longest streak" was cut off to "Longest str…". | Labels wrap when the stats sit in two narrow columns. |
 | 7 | Clipboard tests only worked in Chromium, the only engine that lets a test grant clipboard access. | Other engines check the confirmation message instead. The copy itself runs straight from the tap, which Safari requires. |
 
+
+## Round 7: GitHub's rate limit
+
+On the live site the panel often said GitHub's hourly limit was reached and showed nothing. The cause: each visit called the GitHub API from the visitor's browser (2 calls), and without a login GitHub allows 60 calls an hour per network, shared by everyone on the same Wi-Fi. A browser that had never loaded the data had nothing to fall back on, so it showed only the error.
+
+The fix moves the API calls off the page. A GitHub Actions job runs every two hours with its own token (1,000 calls an hour for the repository; each run uses 2) and saves the result to the `data` branch. The page reads that file, with a copy deployed alongside the site as a backup, and never calls the API. The Refresh button is gone, since it was the one thing that could make a visitor call the API on demand.
+
+| # | Case checked | Result |
+|---|--------------|--------|
+| 1 | A page load and a reload | No GitHub API calls (the test refuses and records any). |
+| 2 | Published copy unreachable | Backup copy shown, no error. |
+| 3 | A file that is an error page or missing fields | Ignored, never drawn. |
+| 4 | Both copies present | The newer one is shown. |
+| 5 | Browser has an older copy, a newer one is published | Replaced with the newer one. |
+| 6 | Browser has a newer copy than the published one | Kept. |
+| 7 | Nothing can be read, but the browser has a copy | That copy stays on screen with its time, no error. |
+| 8 | Nothing can be read and nothing saved (offline first visit) | Error with Try again, which recovers. |
+| 9 | The job's fetch code | Unit tested with a fake network: 2 API calls with the token, event paging when the calendar is down, rate-limit errors. |
+
+Checked in the browser on this machine while its network had 0 of 60 calls left: the panel loaded fully.
+
+The same day, on a mid-size desktop window, "1,094" in the stats row ran into the "18 days" box. The numbers were sized from the window width, but the panel is only about half the window. They are now sized from the stats row's own width. A test loads the real display font and checks that every number stays inside its box at nine widths from 320 to 1920px, using four-digit numbers like the real profile's. With the old CSS it fails at 1024px (by 25px).
