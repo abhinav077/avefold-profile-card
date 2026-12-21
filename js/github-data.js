@@ -138,3 +138,30 @@ export function timeAgo(isoOrMs, now = Date.now()) {
   }
   return "just now";
 }
+
+// A saved copy of the summary: { savedAt: ms, data }. Anything else (an HTML error page,
+// a half-written file, an old format) is ignored rather than drawn.
+export function isSavedSummary(entry) {
+  const d = entry && entry.data;
+  return (
+    !!d &&
+    Number.isFinite(entry.savedAt) &&
+    typeof d.login === "string" &&
+    Array.isArray(d.recent) &&
+    Array.isArray(d.languages) &&
+    !!d.calendar &&
+    Array.isArray(d.calendar.days)
+  );
+}
+
+// The most recently saved of several copies, or null. A time in the future (a skewed
+// clock) counts as now, so it can't stay "newest" forever.
+export function newestSummary(entries, now = Date.now()) {
+  let best = null;
+  for (const entry of entries) {
+    if (!isSavedSummary(entry)) continue;
+    const savedAt = Math.min(entry.savedAt, now);
+    if (!best || savedAt > best.savedAt) best = { ...entry, savedAt };
+  }
+  return best;
+}

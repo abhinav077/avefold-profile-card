@@ -1,100 +1,50 @@
-import { summarize, timeAgo, calendarHighlights, mainLanguages, FALLBACK_DAYS } from "./github-data.js";
+import { timeAgo, calendarHighlights, mainLanguages, newestSummary, FALLBACK_DAYS } from "./github-data.js";
 import { revealOnScroll, odometer, attachWave } from "./effects.js";
 import { profile } from "./profile.js";
 
-const API = "https://api.github.com";
-// Public mirror of the contribution graph on a GitHub profile. It includes private
-// contributions (as counts only) when the profile setting to show them is on.
-const CONTRIBUTIONS_API = "https://github-contributions-api.jogruber.de/v4";
+// The page never calls the GitHub API, so visitors can't run into its limit of 60 calls an
+// hour per network. A scheduled job (.github/workflows/github-snapshot.yml) fetches the data
+// every two hours and saves it to the repo's `data` branch. The page reads that copy, plus the
+// one deployed with the site as a backup, and keeps the newest in localStorage.
+const SNAPSHOT_URLS = [
+  "https://raw.githubusercontent.com/abhinav077/avefold-profile-card/data/github.json",
+  "data/github.json",
+];
 const CACHE_KEY = `gh-summary:${profile.githubUser}:v2`;
-const FRESH_FOR_MS = 30 * 60 * 1000; // The unauthenticated API allows 60 requests an hour per visitor.
-const TIMEOUT_MS = 10000;
+const CHECK_EVERY_MS = 30 * 60 * 1000; // The job runs every two hours; look for a newer copy at most this often.
+const TIMEOUT_MS = 8000;
 
-class GitHubError extends Error {
-  constructor(kind, message, resetAt) {
-    super(message);
-    this.kind = kind; // "rate-limit" | "not-found" | "network" | "http"
-    this.resetAt = resetAt;
-  }
-}
-
-async function getJSON(path, signal) {
-  let res;
-  try {
-    res = await fetch(API + path, { signal, headers: { Accept: "application/vnd.github+json" } });
-  } catch (error) {
-    if (error.name === "AbortError") throw new GitHubError("network", "GitHub took too long to respond.");
-    throw new GitHubError("network", "Couldn't reach GitHub.");
-  }
-  if (res.ok) return res.json();
-
-  const remaining = res.headers.get("x-ratelimit-remaining");
-  if ((res.status === 403 || res.status === 429) && remaining === "0") {
-    const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
-    throw new GitHubError("rate-limit", "GitHub's hourly limit for this network has been reached.", reset || undefined);
-  }
-  if (res.status === 404) throw new GitHubError("not-found", "GitHub user not found.");
-  throw new GitHubError("http", `GitHub returned an error (${res.status}).`);
-}
-
-// The full-year calendar is a nice extra: if it fails, fall back to public events instead of failing.
-async function getContributions(user, signal) {
-  try {
-    const res = await fetch(`${CONTRIBUTIONS_API}/${user}?y=last`, { signal });
-    if (!res.ok) return null;
-    const body = await res.json();
-    return Array.isArray(body.contributions) ? body.contributions : null;
-  } catch {
-    return null;
-  }
-}
-
-// Events come 100 per page, newest first, at most 3 pages. Keep paging only while the
-// oldest event fetched is still inside the window, so a busy stretch isn't cut short.
-async function getRecentEvents(user, signal) {
-  const windowStart = Date.now() - FALLBACK_DAYS * 86400000;
-  const events = [];
-  for (let page = 1; page <= 3; page++) {
-    const batch = await getJSON(`/users/${user}/events/public?per_page=100&page=${page}`, signal);
-    events.push(...batch);
-    const oldest = batch[batch.length - 1];
-    if (batch.length < 100 || !oldest || new Date(oldest.created_at).getTime() < windowStart) break;
-  }
-  return events;
-}
-
-async function fetchSummary() {
+async function getSnapshot(url) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  const user = encodeURIComponent(profile.githubUser);
   try {
-    const [userData, repos, contributions] = await Promise.all([
-      getJSON(`/users/${user}`, controller.signal),
-      getJSON(`/users/${user}/repos?per_page=100&sort=pushed`, controller.signal),
-      getContributions(user, controller.signal),
-    ]);
-    const events = contributions ? [] : await getRecentEvents(user, controller.signal);
-    return summarize({ user: userData, repos, events, contributions });
+    const res = await fetch(url, { signal: controller.signal, cache: "no-cache" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
   } finally {
     clearTimeout(timer);
   }
 }
 
+// The newest of the published copies, or null if none could be read.
+async function fetchNewestSnapshot() {
+  return newestSummary(await Promise.all(SNAPSHOT_URLS.map(getSnapshot)));
+}
+
 function readCache() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    return parsed && parsed.savedAt && parsed.data ? parsed : null;
+    return newestSummary([JSON.parse(localStorage.getItem(CACHE_KEY) || "null")]);
   } catch {
     return null;
   }
 }
 
-function writeCache(data) {
-  const entry = { savedAt: Date.now(), data };
+function writeCache(entry) {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(entry));
   } catch {
-    // Storage full or blocked: the panel still works, it just refetches next time.
+    // Storage full or blocked: the panel still works, it just reads the copy again next time.
   }
   return entry;
 }
@@ -351,19 +301,12 @@ function renderRepos(data) {
   ]);
 }
 
-function renderError(error, onRetry) {
-  let detail = "Try again in a moment.";
-  if (error.kind === "rate-limit" && error.resetAt) {
-    const time = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(error.resetAt);
-    detail = `It resets at ${time}. The full profile is still on GitHub.`;
-  } else if (error.kind === "network") {
-    detail = "Check your connection, then try again.";
-  }
+function renderError(onRetry) {
   const retry = el("button", { class: "button button-small", type: "button" }, [icon("refresh", "icon icon-small"), "Try again"]);
   retry.addEventListener("click", onRetry);
   return el("div", { class: "gh-error", role: "alert" }, [
     el("h3", { text: "GitHub activity didn't load" }),
-    el("p", { text: `${error.message} ${detail}` }),
+    el("p", { text: "Check your connection, then try again. The full profile is on GitHub." }),
     retry,
   ]);
 }
@@ -381,17 +324,10 @@ export function initGitHub() {
   const section = document.getElementById("github");
   const body = document.getElementById("ghBody");
   const updated = document.getElementById("ghUpdated");
-  const notice = document.getElementById("ghNotice");
-  const refresh = document.getElementById("ghRefresh");
   if (!section || !body) return;
 
   let shownEntry = null;
   let loading = false;
-
-  function showNotice(text) {
-    notice.textContent = text || "";
-    notice.hidden = !text;
-  }
 
   function updateTimestamp() {
     if (shownEntry) updated.textContent = `Updated ${timeAgo(shownEntry.savedAt)}`;
@@ -409,35 +345,28 @@ export function initGitHub() {
     updateTimestamp();
   }
 
-  async function load({ force = false } = {}) {
+  async function load() {
     if (loading) return;
+    // Whatever this browser saw last goes on screen straight away.
     const cached = readCache();
     if (cached && !shownEntry) show(cached);
-    if (cached && !force && Date.now() - cached.savedAt < FRESH_FOR_MS) return;
+    if (cached && Date.now() - cached.savedAt < CHECK_EVERY_MS) return;
 
     loading = true;
-    refresh.disabled = true;
-    section.setAttribute("aria-busy", "true");
     try {
-      const data = await fetchSummary();
-      show(writeCache(data));
-      showNotice("");
-    } catch (error) {
-      section.setAttribute("aria-busy", "false");
-      const known = error instanceof GitHubError ? error : new GitHubError("http", "Something went wrong loading GitHub data.");
-      if (shownEntry) {
-        // Keep the saved data on screen and explain why it wasn't refreshed.
-        showNotice(`${known.message} Showing data saved ${timeAgo(shownEntry.savedAt)}.`);
-      } else {
-        body.replaceChildren(renderError(known, () => load({ force: true })));
+      const snapshot = await fetchNewestSnapshot();
+      if (snapshot && (!shownEntry || snapshot.savedAt > shownEntry.savedAt)) {
+        show(writeCache(snapshot));
+      } else if (!shownEntry) {
+        // Nothing saved and nothing published could be read: most likely offline.
+        section.setAttribute("aria-busy", "false");
+        body.replaceChildren(renderError(load));
       }
     } finally {
       loading = false;
-      refresh.disabled = false;
     }
   }
 
-  refresh.addEventListener("click", () => load({ force: true }));
   setInterval(updateTimestamp, 60000);
   load();
 }

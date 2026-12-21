@@ -204,7 +204,7 @@
     </section>
 
     <div class="side">
-    <!-- Live GitHub data, filled in by js/github.js -->
+    <!-- GitHub data, saved every two hours by a scheduled job and drawn by js/github.js -->
     <section class="gh reveal" style="--i: 2" id="github" aria-labelledby="ghTitle" aria-busy="true">
       <div class="gh-head">
         <div class="gh-title">
@@ -214,14 +214,8 @@
         </div>
         <div class="gh-status">
           <span id="ghUpdated" class="gh-updated"></span>
-          <button class="button button-small" type="button" id="ghRefresh">
-            <svg class="icon icon-small" aria-hidden="true"><use href="#i-refresh"/></svg>
-            Refresh
-          </button>
         </div>
       </div>
-
-      <p class="gh-notice" id="ghNotice" role="status" hidden></p>
 
       <div class="gh-grid" id="ghBody">
         <div class="tile tile-wide sk" aria-hidden="true" style="height: 132px"></div>

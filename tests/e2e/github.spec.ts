@@ -1,5 +1,5 @@
 import { test as plain, type Page } from "@playwright/test";
-import { test, expect, mockGitHub, makeEvents, makeContributions } from "./fixtures";
+import { test, expect, mockGitHub, makeSnapshot, makeEvents, makeContributions } from "./fixtures";
 
 const panel = (page: Page) => page.locator("#github");
 const blockAssets = (page: Page) => page.route(/fontshare\.com|avatars\./, (r) => r.abort());
@@ -99,34 +99,21 @@ test.describe("GitHub panel", () => {
     expect(box.y).toBeGreaterThanOrEqual(0);
   });
 
-  test("falls back to public events when the contribution calendar is unavailable", async ({ page }) => {
+  test("draws a 90-day calendar when the saved copy only has public events", async ({ page }) => {
     await blockAssets(page);
-    await mockGitHub(page, { contributions: "fail" });
+    await mockGitHub(page, { contributions: null, events: makeEvents(12, 6 * 3600000) });
     await page.goto("/");
     await expect(panel(page).locator(".tile-heatmap .tile-title")).toHaveText("12 public events in the last 90 days");
     await expect(panel(page).locator(".hm-cell[data-date]")).toHaveCount(91);
   });
 
-  test("fallback fetches more event pages when the first page doesn't cover the window", async ({ page }) => {
-    await blockAssets(page);
-    const at = (i: number) => new Date(Date.now() - i * 1800000).toISOString();
-    const mock = await mockGitHub(page, {
-      contributions: "fail",
-      // 100 events per page, 30 minutes apart: page 1 covers about 2 days, so the app must keep going.
-      events: (n) =>
-        n <= 2
-          ? makeEvents(100).map((e, i) => ({ ...e, created_at: at((n - 1) * 100 + i) }))
-          : makeEvents(10).map((e, i) => ({ ...e, created_at: at(200 + i) })),
-    });
+  test("never calls the GitHub API and has no Refresh button", async ({ page, github }) => {
     await page.goto("/");
-    await expect(panel(page).locator(".tile-heatmap .tile-title")).toHaveText("210 public events in the last 90 days");
-    expect(mock.calls.filter((c) => c.includes("/events/public"))).toHaveLength(3);
-  });
-
-  test("does not call the events API when the calendar loads", async ({ page, github }) => {
-    await page.goto("/");
-    await expect(panel(page).locator(".hm-cell[data-date]").first()).toBeAttached();
-    expect(github.calls.filter((c) => c.includes("/events/public"))).toHaveLength(0);
+    await expect(panel(page).locator(".hm-cell[data-date]")).toHaveCount(365);
+    await page.reload();
+    await expect(panel(page).locator(".hm-cell[data-date]")).toHaveCount(365);
+    expect(github.calls.filter((c) => c.startsWith("api"))).toEqual([]);
+    await expect(panel(page).getByRole("button", { name: /refresh/i })).toHaveCount(0);
   });
 
   test("shows when code was last pushed on the card", async ({ page, github }) => {
@@ -135,57 +122,21 @@ test.describe("GitHub panel", () => {
     await expect(page.locator("#lastActiveText")).toHaveText("Pushed 2 hours ago");
   });
 
-  test("uses the cache on reload instead of calling GitHub again", async ({ page, github }) => {
+  test("uses the copy saved in the browser on reload instead of fetching again", async ({ page, github }) => {
     await page.goto("/");
     await expect(await statValues(page)).toHaveText(expectedStats());
     const before = github.calls.length;
     await page.reload();
     await expect(await statValues(page)).toHaveText(expectedStats());
     expect(github.calls.length).toBe(before);
-    await expect(page.locator("#ghUpdated")).toHaveText(/Updated/);
-  });
-
-  test("Refresh fetches fresh data", async ({ page, github }) => {
-    await page.goto("/");
-    await expect(panel(page).locator(".hm-cell[data-date]").first()).toBeAttached();
-    const before = github.calls.length;
-    await page.getByRole("button", { name: "Refresh" }).click();
-    await expect.poll(() => github.calls.length).toBeGreaterThan(before);
-    await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    await expect(page.locator("#ghUpdated")).toHaveText("Updated 20 minutes ago");
   });
 });
 
-plain.describe("GitHub panel failures", () => {
-  plain.beforeEach(async ({ page }) => {
-    await blockAssets(page);
-  });
-
-  plain("explains a rate limit and when it resets", async ({ page }) => {
-    await mockGitHub(page, { fail: "rate-limit" });
-    await page.goto("/");
-    const alert = page.getByRole("alert");
-    await expect(alert).toContainText("GitHub activity didn't load");
-    await expect(alert).toContainText("hourly limit");
-    await expect(alert).toContainText("It resets at");
-    await expect(page.locator("#github")).toHaveAttribute("aria-busy", "false");
-  });
-
-  plain("offline: shows an error, and Try again recovers", async ({ page }) => {
-    await mockGitHub(page, { fail: "network" });
-    await page.goto("/");
-    await expect(page.getByRole("alert")).toContainText("Check your connection");
-
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await blockAssets(page);
-    await mockGitHub(page);
-    await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.locator("#github .hm-cell[data-date]")).toHaveCount(365);
-    await expect(page.getByRole("alert")).toHaveCount(0);
-  });
-
-  plain("keeps saved data on screen when a refresh fails", async ({ page }) => {
-    // Seed a cache entry that is an hour old, so the app tries to refresh it.
-    await page.addInitScript(() => {
+plain.describe("GitHub panel when a copy can't be read", () => {
+  // A copy saved in this browser an hour ago with different numbers (9 repos, 2 contributions).
+  const seedOldCopy = (page: Page) =>
+    page.addInitScript(() => {
       const data = {
         login: "abhinav077", url: "https://github.com/abhinav077", publicRepos: 9, followers: 3, stars: 5, memberSince: 2022,
         lastPushAt: null, languages: [{ name: "TypeScript", count: 4 }], recent: [],
@@ -196,11 +147,68 @@ plain.describe("GitHub panel failures", () => {
         sessionStorage.setItem("seeded", "1");
       }
     });
-    await mockGitHub(page, { fail: "server" });
+  const heatmapTitle = (page: Page) => page.locator("#github .tile-heatmap .tile-title");
+
+  plain.beforeEach(async ({ page }) => {
+    await blockAssets(page);
+  });
+
+  plain("uses the copy deployed with the site when the published one can't be read", async ({ page }) => {
+    await mockGitHub(page, { published: "fail", deployed: makeSnapshot({ savedAgoMs: 3 * 3600000 }) });
     await page.goto("/");
-    await expect(page.locator("#github .tile-heatmap .tile-title")).toHaveText("2 contributions in the last year");
-    await expect(page.locator("#ghNotice")).toBeVisible();
-    await expect(page.locator("#ghNotice")).toContainText("Showing data saved 1 hour ago");
+    await expect(page.locator("#github .hm-cell[data-date]")).toHaveCount(365);
+    await expect(page.locator("#ghUpdated")).toHaveText("Updated 3 hours ago");
     await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  plain("an unreadable or broken file counts as missing", async ({ page }) => {
+    await mockGitHub(page, { published: "missing", deployed: { savedAt: Date.now(), data: { login: "x" } } });
+    await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText("GitHub activity didn't load");
+  });
+
+  plain("picks the newer of the two copies", async ({ page }) => {
+    await mockGitHub(page, { published: makeSnapshot({ savedAgoMs: 5 * 60000 }), deployed: makeSnapshot({ savedAgoMs: 9 * 86400000 }) });
+    await page.goto("/");
+    await expect(page.locator("#ghUpdated")).toHaveText("Updated 5 minutes ago");
+  });
+
+  plain("offline with nothing saved: shows an error, and Try again recovers", async ({ page }) => {
+    await mockGitHub(page, { published: "fail", deployed: "fail" });
+    await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText("Check your connection");
+    await expect(page.locator("#github")).toHaveAttribute("aria-busy", "false");
+
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await blockAssets(page);
+    await mockGitHub(page);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.locator("#github .hm-cell[data-date]")).toHaveCount(365);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  plain("keeps the browser's saved copy on screen, with no error, when nothing newer can be read", async ({ page }) => {
+    await seedOldCopy(page);
+    await mockGitHub(page, { published: "fail", deployed: "fail" });
+    await page.goto("/");
+    await expect(heatmapTitle(page)).toHaveText("2 contributions in the last year");
+    await expect(page.locator("#ghUpdated")).toHaveText("Updated 1 hour ago");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  plain("replaces an older saved copy with a newer published one", async ({ page }) => {
+    await seedOldCopy(page);
+    await mockGitHub(page);
+    await page.goto("/");
+    const total = makeContributions().reduce((s, d) => s + d.count, 0);
+    await expect(heatmapTitle(page)).toHaveText(`${total.toLocaleString("en")} contributions in the last year`);
+    await expect(page.locator("#ghUpdated")).toHaveText("Updated 20 minutes ago");
+  });
+
+  plain("keeps the saved copy when the published one is older", async ({ page }) => {
+    await seedOldCopy(page);
+    await mockGitHub(page, { savedAgoMs: 5 * 3600000 });
+    await page.goto("/");
+    await expect(heatmapTitle(page)).toHaveText("2 contributions in the last year");
   });
 });

@@ -975,29 +975,6 @@ button {
   font-size: 0.85rem;
 }
 
-#ghRefresh .icon {
-  transition: transform 0.6s var(--ease);
-}
-
-#ghRefresh:disabled .icon {
-  animation: spin 0.9s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.gh-notice {
-  margin-bottom: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  font-size: 0.9rem;
-}
-
 .gh-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

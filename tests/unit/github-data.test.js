@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   calendarFromContributions,
   calendarFromEvents,
+  isSavedSummary,
+  newestSummary,
   calendarHighlights,
   countLanguages,
   levelFor,
@@ -155,4 +157,26 @@ test("mainLanguages keeps languages with at least a tenth of repos and drops Oth
   assert.deepEqual(langs.map((l) => l.name), ["TypeScript", "JavaScript"]);
   assert.equal(Math.round(langs[0].share * 100), 56);
   assert.deepEqual(mainLanguages([]), []);
+});
+
+const savedData = () => ({ login: "a", recent: [], languages: [], calendar: { days: [] } });
+
+test("isSavedSummary accepts a saved copy and rejects anything else", () => {
+  assert.equal(isSavedSummary({ savedAt: 1, data: savedData() }), true);
+  assert.equal(isSavedSummary(null), false);
+  assert.equal(isSavedSummary("<!doctype html>"), false);
+  assert.equal(isSavedSummary({ savedAt: "yesterday", data: savedData() }), false);
+  assert.equal(isSavedSummary({ savedAt: 1, data: { ...savedData(), calendar: null } }), false);
+  assert.equal(isSavedSummary({ savedAt: 1, data: { login: "a" } }), false);
+});
+
+test("newestSummary picks the latest valid copy and treats future times as now", () => {
+  const now = 10_000;
+  const older = { savedAt: 1000, data: savedData() };
+  const newer = { savedAt: 5000, data: savedData() };
+  assert.equal(newestSummary([older, newer, null, { savedAt: 9000 }], now).savedAt, 5000);
+  assert.equal(newestSummary([], now), null);
+  assert.equal(newestSummary([undefined, "bad"], now), null);
+  const future = newestSummary([{ savedAt: now + 99_999, data: savedData() }, newer], now);
+  assert.equal(future.savedAt, now);
 });
