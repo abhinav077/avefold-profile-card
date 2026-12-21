@@ -1,0 +1,40 @@
+name: GitHub snapshot
+
+# Fetches the GitHub data the page shows and saves it to the `data` branch, so visitors'
+# browsers never call the GitHub API. Two API calls per run, 12 runs a day.
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-snapshot
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch the GitHub data
+        run: node scripts/github-snapshot.js out/github.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Save it to the data branch
+        working-directory: out
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The data branch holds only this file and replaces itself each run, so it never builds up history.
+          # vercel.json stops Vercel from making a preview deployment for every update.
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
+          git init -q -b data
+          git add github.json vercel.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Update GitHub data"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
