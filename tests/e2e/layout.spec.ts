@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect } from "./fixtures";
+import { test, expect, mockGitHub, makeContributions } from "./fixtures";
 
 test.describe("content and layout", () => {
   test("shows name, role and three skills", async ({ page, github }) => {
@@ -20,6 +20,34 @@ test.describe("content and layout", () => {
       expect(overflow).toBeLessThanOrEqual(0);
     });
   }
+
+  test("each stat number stays inside its own box at every width", async ({ page, github }) => {
+    // Width depends on the real display font, so this test loads it (other tests block fonts).
+    await page.unroute(/fontshare\.com/);
+    // Four-digit numbers like the real profile's: 1,994 contributions, an 18-day streak.
+    const contributions = makeContributions().map((d, i, all) => ({ ...d, count: i >= all.length - 18 ? (i === all.length - 1 ? 1994 - 17 * 2 : 2) : 0 }));
+    await mockGitHub(page, { contributions });
+    await page.goto("/");
+    await expect(page.locator(".stat dd").nth(2)).toContainText("1,994");
+    const loaded = await page.evaluate(async () => {
+      await document.fonts.load('800 48px "Cabinet Grotesk"');
+      return document.fonts.check('800 48px "Cabinet Grotesk"');
+    });
+    test.skip(!loaded, "the display font couldn't be downloaded");
+    for (const width of [320, 360, 430, 600, 768, 1024, 1180, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator(".stat dd").first()).toBeAttached();
+      const overflows = await page.locator(".stat").evaluateAll((stats) =>
+        stats.flatMap((stat) => {
+          const inner = stat.getBoundingClientRect().right - parseFloat(getComputedStyle(stat).paddingRight);
+          const parts = [...stat.querySelector("dd")!.children].filter((c) => getComputedStyle(c).position !== "absolute");
+          const right = Math.max(...parts.map((c) => c.getBoundingClientRect().right));
+          return right > inner + 0.5 ? [`${stat.textContent!.trim()} by ${Math.round(right - inner)}px`] : [];
+        }),
+      );
+      expect(overflows, `at ${width}px`).toEqual([]);
+    }
+  });
 
   test("two columns on wide screens, one column on phones", async ({ page, github }) => {
     await page.setViewportSize({ width: 1280, height: 900 });

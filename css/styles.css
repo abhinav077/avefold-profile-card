@@ -1052,6 +1052,9 @@ button {
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Numbers are sized from this row's width, not the window's: the panel is only part of the window. */
+  container-type: inline-size;
+  --stat-size: clamp(1.5rem, calc(8cqi - 10px), 2.75rem);
 }
 
 .stat {
@@ -1073,6 +1076,7 @@ button {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 20px;
+    --stat-size: clamp(1.5rem, calc(16cqi - 16px), 3rem);
   }
 
   .stat:nth-child(3) {
@@ -1097,7 +1101,7 @@ button {
   gap: 6px;
   height: 1em;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-size: var(--stat-size);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
